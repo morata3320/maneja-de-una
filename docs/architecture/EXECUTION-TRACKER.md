@@ -5,8 +5,8 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Dominio | Estado de código remoto | Pendiente verificable |
 |---|---|---|
 | Customers | Runtime existente, Compose/Kong | Equivalencia y backfill, test real RabbitMQ |
-| Users | Login/register/me alineados con V2, validación JWT y rol vigente | CRUD de usuarios, rotación RS256, migración de sesiones y datos |
-| Suppliers | Runtime, relay, autorización, Compose/Kong | Equivalencia CRUD V2, pruebas, garantías de entrega |
+| Users | Auth V1/V2, RS256, identidad y administración V2, health V1/V2 | Eliminación física bloqueada, rotación RS256, migración de sesiones/datos y CI |
+| Suppliers | CRUD V2 paginado, soft delete, relay y autorización, Compose/Kong | Pruebas, garantías de entrega y backfill |
 | Branches | CRUD V2 de locations/depots/depot-scores, auth, outbox, relay | V1, reglas y datos históricos, consumidores, CI |
 | Favorites | V1 y V2 separados, identidad remota y validación de catálogo | Equivalencia de campos y pruebas integradas |
 | Catalog | CRUD de referencias V2, paginación, metadata interna, outbox versionado | Stock, ciclo de vida, filtros logísticos/temporales, backfill y pruebas |
@@ -22,4 +22,4 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Observabilidad/seguridad/interoperabilidad | OTel, W3C en 7 outboxes/4 consumidores, stack de observabilidad, RS256/JWKS, RBAC/ABAC inicial, perfil TLS/mTLS/AMQPS, HAL/JSON-LD de Catálogo | CI, rotación, ACL por servicio, TLS HTTP/DB interno, auditoría PII y cobertura semántica |
 | Backfill/reconciliación | Pendiente | Datos productivos intactos |
 
-Siguiente tarea: priorizar CI real y reparar builds, inventariar y completar las 107 operaciones originales (especialmente Autos V1 y Booking V3/V3.1, Reservas/Pagos), recuperación DLQ, backfill y frontend. Seguridad e interoperabilidad parciales implementadas; no declarar certificación. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.
+Siguiente tarea: ejecutar matriz CI real y reparar builds; inventario de 107 declaraciones confirmado (ROUTE-COVERAGE.md). Completar Booking V3/V3.1, Autos V1 y Reservas/Pagos públicos, recuperación DLQ, backfill y frontend. Seguridad e interoperabilidad parciales implementadas; no declarar certificación. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.

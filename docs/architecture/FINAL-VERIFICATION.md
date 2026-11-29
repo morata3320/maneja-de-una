@@ -45,3 +45,9 @@ Checkpoints de ChatGPT:
 - 4490332: identidad mínima para guards y pruebas de RBAC/ABAC y firma. OAuth2 externo sigue validado por JWKS, no se implementó IdP.
 - 04f8d35: perfil de HTTPS Kong, AMQPS RabbitMQ y mTLS ESB/Availability; certificados descartables no versionados. HTTP interno/DB, ACL por servicio y rotación siguen pendientes.
 - dd6671f: HAL/JSON-LD opcionales en dos GET de catálogo, esquema público y pruebas; JSON por defecto preservado a nivel de código. Pruebas de transporte seguro preparadas. Ninguna prueba nueva verificada por CI; no habilitar producción.
+
+- 5d610d8: administración Users V2, RBAC y self-service; DELETE físico bloqueado (409) hasta certificar referencias distribuidas, no se afirma equivalencia.
+- 12f5da7: Suppliers V2, paginación, PATCH y borrado lógico.
+- cdf849a: Auth V1 y health V1/V2.
+- 177b78a: inventario estático exacto de 107 declaraciones de diez archivos fuente, sin expandir recursos dinámicos; 24 con código candidato, 11 parciales, 1 bloqueada, 71 pendientes. 0 certificadas. Matriz de compilación aislada de 15 runtimes, lockfiles como artefactos CI. La consulta del conector GitHub solo incluye ejecuciones activadas por PR; respuesta vacía no demuestra ausencia de ejecuciones push. No hay evidencia de resultados de compilación en esta sesión.
+- Smoke de compatibilidad preparado, no ejecutado. No se tocó apps/api, main ni producción.

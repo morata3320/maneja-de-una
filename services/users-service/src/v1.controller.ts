@@ -1,4 +1,4 @@
-import {BadRequestException,Body,Controller,Get,Headers,HttpCode,Post,UnauthorizedException} from '@nestjs/common';
+import {BadRequestException,Body,Controller,Get,Headers,HttpCode,Post,Req,UnauthorizedException} from '@nestjs/common';
 import {IsEmail,IsString,Length} from 'class-validator';
 import {UsersService} from './users.service.js';
 class Login {@IsEmail() email!:string;@IsString() @Length(10,72) password!:string;}
@@ -14,5 +14,5 @@ export class LegacyAuthController{
 }
 @Controller(['api/v1/health','api/v2/health'])
 export class LegacyHealthController{
- @Get() health(@Headers() _headers:unknown){return {status:'ok',service:'maneja-de-una-api',timestamp:new Date().toISOString(),version:'2.0'};}
+ @Get() health(@Req() request:{url:string}){return {status:'ok',service:'maneja-de-una-api',timestamp:new Date().toISOString(),...(request.url.startsWith('/api/v2/')?{version:'2.0'}:{})};}
 }

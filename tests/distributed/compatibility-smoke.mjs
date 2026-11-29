@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:8000';
+async function request(path,{method='GET',body,token,status=200}={}){
+ const r=await fetch(base+path,{method,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(10000)});
+ const t=await r.text();assert.equal(r.status,status,method+' '+path+' '+t);return t?JSON.parse(t):null;
+}
+const {accessToken:admin}=await request('/api/v2/auth/login',{method:'POST',body:{email:'migration-ci@example.test',password:'Integration123'}});
+const legacy={email:'legacy-ci@example.test',password:'LegacyPass123'};
+const user=await request('/api/v1/auth/register',{method:'POST',body:{...legacy,name:'Usuario Legacy'},status:201});
+assert.equal(user.role,'CUSTOMER');assert.equal(user.first_name,'Usuario Legacy');
+const login=await request('/api/v1/auth/login',{method:'POST',body:legacy});
+const token=login.accessToken;
+assert.equal(login.user.id,user.id);
+assert.equal((await request('/api/v1/auth/me',{token})).id,user.id);
+assert.equal((await request('/api/v2/users/me',{token})).role,'USER');
+assert.equal((await request('/api/v2/users/me',{method:'PATCH',body:{phone:'0990000002'},token})).phone,'0990000002');
+await request('/api/v2/users/me',{method:'PATCH',body:{role:'ADMIN'},token,status:400});
+await request('/api/v2/users',{token,status:403});
+const list=await request('/api/v2/users?search=legacy-ci&limit=10',{token:admin});
+assert.equal(list.total,1);assert.equal(list.data[0].id,user.id);assert.ok(!('password_hash' in list.data[0]));
+await request('/api/v2/users/'+user.id,{token,status:403});
+await request('/api/v2/users/'+user.id,{method:'DELETE',token:admin,status:409});
+await request('/api/v2/users/'+user.id+'/status',{method:'PATCH',body:{status:'SUSPENDED'},token:admin});
+await request('/api/v2/users/me',{token,status:401});
+const supplier=await request('/api/v2/suppliers',{method:'POST',body:{name:'Proveedor Compat CI'},token:admin,status:201});
+const suppliers=await request('/api/v2/suppliers?search=Proveedor%20Compat%20CI&limit=10');
+assert.equal(suppliers.total,1);assert.equal(suppliers.data[0].id,supplier.id);
+const patched=await request('/api/v2/suppliers/'+supplier.id,{method:'PATCH',body:{name:'Proveedor Renombrado CI'},token:admin});
+assert.equal(patched.name,'Proveedor Renombrado CI');
+await request('/api/v2/suppliers/'+supplier.id,{method:'DELETE',token,status:401});
+await request('/api/v2/suppliers/'+supplier.id,{method:'DELETE',token:admin,status:204});
+assert.equal((await request('/api/v2/suppliers/'+supplier.id)).active,false);
+assert.equal((await request('/api/v1/health')).status,'ok');
+assert.equal((await request('/api/v2/health')).version,'2.0');
+console.log('V1 auth, V2 administration, supplier pagination and legacy health smoke passed.');

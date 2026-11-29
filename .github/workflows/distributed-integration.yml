@@ -34,6 +34,7 @@ jobs:
       - run: node tests/distributed/protocols-smoke.mjs
       - run: node tests/distributed/security-smoke.mjs
       - run: node tests/distributed/interoperability-smoke.mjs
+      - run: node tests/distributed/compatibility-smoke.mjs
       - if: always()
         run: docker compose -f docker-compose.microservices.yml --profile full logs --no-color
       - if: always()
