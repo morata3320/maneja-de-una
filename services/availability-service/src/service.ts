@@ -1,6 +1,7 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, NotFoundException, Post, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, NotFoundException, Post, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { IsDateString, IsOptional, IsUUID } from 'class-validator';
 import { DataSource } from 'typeorm';
+import {InternalGuard} from './internal.guard.js';
 
 class ReserveRange { @IsUUID() vehicle_id!: string; @IsUUID() reservation_id!: string; @IsDateString() starts_at!: string; @IsDateString() ends_at!: string; }
 class DeliverBlock { @IsUUID() reservation_id!: string; @IsDateString() delivered_at!: string; }
@@ -94,7 +95,7 @@ export class AvailabilityController{
   constructor(private readonly service:AvailabilityService){}
   @Get('health') health(){return {status:'ok'};}
   @Get('ready') ready(){return this.service.ready();}
-  @Post('reserve') reserve(@Body() range:ReserveRange){return this.service.reserve(range);}
-  @Post('deliver') deliver(@Body() input:DeliverBlock){return this.service.deliver(input);}
-  @Post('release') release(@Body() input:ReleaseBlock){return this.service.release(input);}
+  @Post('reserve') @UseGuards(InternalGuard) reserve(@Body() range:ReserveRange){return this.service.reserve(range);}
+  @Post('deliver') @UseGuards(InternalGuard) deliver(@Body() input:DeliverBlock){return this.service.deliver(input);}
+  @Post('release') @UseGuards(InternalGuard) release(@Body() input:ReleaseBlock){return this.service.release(input);}
 }

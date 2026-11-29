@@ -1,1 +1,1 @@
-import{Module}from'@nestjs/common';import{AvailabilityController,AvailabilityService,Database}from'./service.js';@Module({controllers:[AvailabilityController],providers:[AvailabilityService,Database]})export class AvailabilityModule{}
+import{Module}from'@nestjs/common';import{AvailabilityController,AvailabilityService,Database}from'./service.js';import{InternalGuard}from'./internal.guard.js';@Module({controllers:[AvailabilityController],providers:[AvailabilityService,Database,InternalGuard]})export class AvailabilityModule{}

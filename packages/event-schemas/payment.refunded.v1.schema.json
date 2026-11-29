@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payment.refunded.v1",
+  "type": "object",
+  "required": [
+    "payment_id",
+    "reservation_id",
+    "status",
+    "simulated"
+  ],
+  "properties": {
+    "payment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reservation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "const": "REFUNDED"
+    },
+    "simulated": {
+      "const": true
+    }
+  },
+  "additionalProperties": false
+}
