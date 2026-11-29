@@ -1,0 +1,1 @@
+import 'reflect-metadata';import {NestFactory} from '@nestjs/core';import {NotificationsModule} from './module.js';const app=await NestFactory.create(NotificationsModule);app.enableShutdownHooks();await app.listen(Number(process.env.PORT??3112),'0.0.0.0');

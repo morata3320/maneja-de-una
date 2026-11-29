@@ -1,0 +1,2 @@
+import {Module} from '@nestjs/common';import {Database} from './db.js';import {HealthController} from './health.controller.js';import {InternalGuard} from './internal.guard.js';import {BookingCheckinClient} from './booking-checkin.client.js';import {NotificationService,NotificationController} from './service.js';import {LifecycleConsumer} from './lifecycle.consumer.js';
+@Module({controllers:[HealthController,NotificationController],providers:[Database,InternalGuard,BookingCheckinClient,NotificationService,LifecycleConsumer]})export class NotificationsModule{}
