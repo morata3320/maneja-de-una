@@ -1,0 +1,1 @@
+import 'reflect-metadata'; import { NestFactory } from '@nestjs/core'; import { PaymentsModule } from './module.js'; const app = await NestFactory.create(PaymentsModule); await app.listen(Number(process.env.PORT ?? 3111), '0.0.0.0');

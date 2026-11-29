@@ -1,0 +1,1 @@
+import{Module}from'@nestjs/common';import{ListingsController}from'./controller.js';import{ListingsService}from'./service.js';import{Database}from'./db.js';@Module({controllers:[ListingsController],providers:[ListingsService,Database]})export class ListingsModule{}

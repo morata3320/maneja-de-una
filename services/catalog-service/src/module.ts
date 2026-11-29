@@ -1,0 +1,1 @@
+import{Module}from'@nestjs/common';import{CatalogController}from'./controller.js';import{CatalogService}from'./service.js';import{Database}from'./db.js';@Module({controllers:[CatalogController],providers:[CatalogService,Database]})export class CatalogModule{}

@@ -1,0 +1,1 @@
+import'reflect-metadata';import{NestFactory}from'@nestjs/core';import{CatalogModule}from'./module.js';const a=await NestFactory.create(CatalogModule);await a.listen(Number(process.env.PORT??3105),'0.0.0.0');

@@ -1,0 +1,1 @@
+import{Injectable}from'@nestjs/common';import{DataSource}from'typeorm';@Injectable()export class Database{private s:DataSource;constructor(){const url=process.env.DATABASE_URL;if(!url)throw new Error('DATABASE_URL required');this.s=new DataSource({type:'postgres',url});}async db(){if(!this.s.isInitialized)await this.s.initialize();return this.s;}}

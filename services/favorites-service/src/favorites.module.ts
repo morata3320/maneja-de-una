@@ -1,0 +1,1 @@
+import{Module}from'@nestjs/common';import{FavoritesController}from'./favorites.controller.js';import{FavoritesService}from'./favorites.service.js';import{Database}from'./database.js';import{HealthController}from'./health.controller.js';@Module({controllers:[FavoritesController,HealthController],providers:[FavoritesService,Database]})export class FavoritesModule{}

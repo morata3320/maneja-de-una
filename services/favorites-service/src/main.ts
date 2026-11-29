@@ -1,0 +1,1 @@
+import'reflect-metadata';import{ValidationPipe}from'@nestjs/common';import{NestFactory}from'@nestjs/core';import{FavoritesModule}from'./favorites.module.js';const a=await NestFactory.create(FavoritesModule);a.useGlobalPipes(new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true}));await a.listen(Number(process.env.PORT??3105),'0.0.0.0');
