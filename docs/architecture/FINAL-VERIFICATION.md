@@ -4,14 +4,14 @@
 
 | Indicador | Evidencia actual |
 |---|---|
-| Servicios reales extraídos | 1/13: `customers-service` |
+| Servicios reales extraídos | 2/13: `customers-service`, `users-service` |
 | Runtimes integrados ejecutados | 0; Docker Desktop no inició en esta estación |
-| Endpoints migrados de 107 | 2 rutas operativas de Clientes, aún no cortadas desde producción |
+| Endpoints migrados de 107 | 5 rutas operativas preparadas: Clientes GET/POST y Auth register/login/me; aún no cortadas desde producción |
 | Tablas migradas de 29 | 0 tablas productivas; esquema aislado `customers` preparado |
 | Eventos reales implementados | `client.upserted.v1` con outbox y publisher confirm; no publicado contra broker local aún |
 | Consumidores de negocio reales | 0; no se confunde la futura prueba con consumidor de negocio |
-| Pruebas ejecutadas | build/lint y 2 unitarias del servicio PASS |
-| Pruebas pendientes | Docker Compose, Postgres/RabbitMQ/Kong, backfill, consumidores, equivalencia y 12 servicios |
+| Pruebas ejecutadas | customers build/lint + 2 unitarias PASS; users build/lint PASS |
+| Pruebas pendientes | users unitarias/integración; Docker Compose, Postgres/RabbitMQ/Kong, backfill, consumidores, equivalencia y 11 servicios |
 | Checkpoint | `153640f` |
 | Dependencia final del monolito | Sí: 105 operaciones permanecen en `apps/api` |
 

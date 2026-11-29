@@ -1,0 +1,4 @@
+import {Body,Controller,Get,Headers,Post,UnauthorizedException} from '@nestjs/common';import {IsEmail,IsString,MinLength} from 'class-validator';import {UsersService} from './users.service.js';
+class RegisterDto{@IsString() first_name!:string;@IsString() last_name!:string;@IsEmail() email!:string;@IsString() @MinLength(8) password!:string;@IsString() cedula!:string;@IsString() phone!:string;}
+class LoginDto{@IsEmail() email!:string;@IsString() password!:string;}
+@Controller('api/v2/auth') export class UsersController{constructor(private readonly users:UsersService){}@Post('register') register(@Body() b:RegisterDto){return this.users.register(b);}@Post('login') login(@Body()b:LoginDto){return this.users.login(b);}@Get('me') me(@Headers('authorization')a?:string){if(!a?.startsWith('Bearer '))throw new UnauthorizedException();return this.users.me(a.slice(7));}}
