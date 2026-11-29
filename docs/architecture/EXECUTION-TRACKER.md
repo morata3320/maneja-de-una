@@ -19,7 +19,7 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Webhooks | Runtime, rutas V1, scope OAuth2, inbox, suscripciones, HMAC, SSRF, entrega/retries | Equivalencia ProblemDetails, backfill, replay y prueba CI |
 | Kong/RabbitMQ | Perfil parcial de integración (13 servicios, 9 detrás de Kong) | Ejecutar CI, colas de negocio, permisos, rutas restantes |
 | GraphQL/gRPC/SOAP/ESB | GraphQL BFF de lectura, gRPC CheckInterval, ESB SOAP 1.1/WSDL/XSD y adaptación JSON, Compose/Kong | CI, integración de frontend y operaciones adicionales según contratos; no confirma stock comercial |
-| Observabilidad/seguridad/interoperabilidad | Pendiente parcial | Completar requisitos y pruebas |
+| Observabilidad/seguridad/interoperabilidad | Bootstrap OTel de 15 runtimes, overlay Collector/Jaeger/Prometheus/Grafana/ELK, Kong OTel | W3C persistente en outboxes/inboxes, CI, RS256/TLS/JSON-LD/HAL y auditoría PII |
 | Backfill/reconciliación | Pendiente | Datos productivos intactos |
 
 Siguiente tarea: observabilidad distribuida (OpenTelemetry, Jaeger, Prometheus, Grafana, logs), seguridad RS256/TLS y formatos JSON-LD/HAL; continuar equivalencia de rutas públicas y recuperación DLQ. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.

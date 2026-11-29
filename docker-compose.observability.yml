@@ -1,0 +1,309 @@
+# Local integration only: never use these exposed development services in production.
+services:
+  customers-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: customers-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  users-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: users-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  suppliers-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: suppliers-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  branches-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: branches-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  favorites-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: favorites-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  catalog-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: catalog-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  listings-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: listings-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  search-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: search-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  availability-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: availability-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  reservations-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: reservations-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  payments-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: payments-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  notifications-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: notifications-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  webhooks-service:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: webhooks-service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  integration-esb:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: integration-esb
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+  graphql-bff:
+    environment:
+      NODE_OPTIONS: "--require /app/telemetry.cjs --experimental-loader=@opentelemetry/instrumentation/hook.mjs"
+      OTEL_SERVICE_NAME: graphql-bff
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_TRACES_SAMPLER: parentbased_always_on
+      MANEJA_LOGSTASH_URL: http://logstash:8080
+    volumes:
+      - ./packages/telemetry/preload.cjs:/app/telemetry.cjs:ro
+
+  kong:
+    environment:
+      KONG_TRACING_INSTRUMENTATIONS: all
+      KONG_TRACING_SAMPLING_RATE: "1"
+    volumes:
+      - ./infrastructure/kong/kong-observability.yml:/usr/local/kong/declarative/kong.yml:ro
+  rabbitmq:
+    volumes:
+      - ./infrastructure/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.123.0
+    profiles: [observability]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infrastructure/observability/otel-collector.yml:/etc/otelcol/config.yaml:ro
+    ports: ["127.0.0.1:4318:4318"]
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    profiles: [observability]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      MEMORY_MAX_TRACES: "20000"
+    ports: ["127.0.0.1:16686:16686"]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    profiles: [observability]
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=3d"]
+    volumes:
+      - ./infrastructure/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - telemetry-prometheus:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.5.2
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: local-observability-only
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - telemetry-grafana:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    profiles: [logs]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - telemetry-elastic:/usr/share/elasticsearch/data
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD-SHELL","curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.3
+    profiles: [logs]
+    environment:
+      LS_JAVA_OPTS: "-Xms256m -Xmx512m"
+      XPACK_MONITORING_ENABLED: "false"
+    volumes:
+      - ./infrastructure/observability/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.3
+    profiles: [logs]
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    ports: ["127.0.0.1:5601:5601"]
+volumes:
+  telemetry-prometheus:
+  telemetry-grafana:
+  telemetry-elastic:

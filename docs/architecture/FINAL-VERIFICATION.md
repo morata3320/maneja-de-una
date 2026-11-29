@@ -35,3 +35,5 @@ Checkpoints de ChatGPT:
 - 6bd3b5f: ESB independiente, SOAP 1.1 con WSDL/XSD, parser XML estricto sin DTD, traducción a gRPC.
 - 3b1e98d: GraphQL BFF de lectura (catálogo, búsqueda, perfil, favoritos e intervalos), límites de consulta y autenticación de operaciones privadas.
 - Dos componentes de integración añadidos a Compose y Kong, sin bases de datos ni dependencia de apps/api. Prueba cruzada preparada; CI no verificada. CheckInterval informa bloqueo persistido, no stock comercial garantizado. mTLS requiere certificados configurados en producción; fixtures locales no son configuración productiva.
+
+- 6ebe23a / 829615d: SDK OpenTelemetry en 15 runtimes y preload común. Overlay de observabilidad con Collector, Jaeger, Prometheus, Grafana y ELK, perfil local opcional. Sin prueba de ejecución; propagación persistente AMQP aún pendiente. Logs HTTP best effort; no afirmar centralización de todos los logs ni seguridad productiva.
