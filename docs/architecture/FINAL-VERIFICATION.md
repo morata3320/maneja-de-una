@@ -28,3 +28,5 @@ Checkpoints de ChatGPT:
 - 743614e: runtime Notifications con inbox y adaptador Booking extraído, envío deshabilitado en Compose.
 - f29f052: runtime Webhooks con JWT/scope, firma y aislamiento por propietario. Eventos sin owner se conservan como no enrutados, nunca se difunden a todos.
 - Pruebas de ACK mediante transporte simulado y webhook local firmadas preparadas; no verificadas. No se contactó Booking ni se cambió producción. Falta conectar la entrega real al check-in y certificar compatibilidad del API de webhooks.
+
+- 28e91c2: 13 runtimes en Compose, 9 servicios con rutas Kong. Se añadió comprobación de persistencia de eventos en Notifications; configuración y pruebas pendientes de ejecutar.

@@ -441,7 +441,7 @@ services:
 
   postgres-webhooks:
     image: postgres:16-alpine
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       POSTGRES_USER: webhooks
       POSTGRES_PASSWORD: webhooks_dev
@@ -456,7 +456,7 @@ services:
 
   webhooks-service:
     build: ./services/webhooks-service
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       NODE_ENV: "development"
       PORT: "3113"
@@ -500,6 +500,7 @@ services:
       catalog-service: { condition: service_healthy }
       listings-service: { condition: service_healthy }
       search-service: { condition: service_healthy }
+      webhooks-service: { condition: service_healthy }
 
 volumes:
   customers-postgres:
