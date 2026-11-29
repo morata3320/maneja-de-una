@@ -55,3 +55,5 @@ Checkpoints de ChatGPT:
 - a93d8b7: Reservas públicas V2, creación web con identidad, fechas Ecuador y depósito validado; cambio de fechas bloqueado, enriquecimiento y datos de conductor pendientes.
 - c09cdec: pagos simulados V2 con Saga, referencias persistidas y metadatos de tarjeta reducidos. Listado admin parcial. No se realiza cobro real.
 - Kong y Compose integran los dos servicios públicos; rutas internas excluidas. Sin ejecución confirmada. Cuando una Saga supera 8 segundos, respuesta 503 con identificador de reserva para reconciliar; no se declara equivalencia total. Idempotency-Key opcional para web legado, recomendado para reintentos. No se cambió producción.
+
+- Smoke público V2 añadido: fechas Ecuador, precio, idempotencia, colisión de intervalos, autorización y cancelación/reutilización de inventario. La simulación de pago pública todavía requiere una prueba de su contrato específica; el smoke interno de Saga cubre autorización y reembolso. Sin ejecución confirmada.

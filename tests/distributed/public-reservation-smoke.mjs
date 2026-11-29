@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const base='http://127.0.0.1:8000',vehicle='10000000-0000-4000-8000-000000000004';
+async function request(path,{method='GET',body,token,key,status=200}={}){
+ const r=await fetch(base+path,{method,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...(key?{'idempotency-key':key}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});
+ const t=await r.text();assert.equal(r.status,status,method+' '+path+' '+t);return t?JSON.parse(t):null;
+}
+const login=async(email,password)=>(await request('/api/v2/auth/login',{method:'POST',body:{email,password}})).accessToken;
+const admin=await login('migration-ci@example.test','Integration123'),user=await login('security-other@example.test','Security123');
+const suppliers=await request('/api/v2/suppliers?search=Proveedor%20CI');const supplier=suppliers.data.find(x=>x.name==='Proveedor CI');assert.ok(supplier);
+const depots=await request('/api/v2/depots?search=Dep%C3%B3sito%20CI');const depot=depots.data.find(x=>x.supplierId===supplier.id);assert.ok(depot);
+execFileSync('docker',['compose','-f','docker-compose.microservices.yml','--profile','full','exec','-T','catalog-service','node','--input-type=module','-e',`const r=await fetch('http://localhost:3106/api/v2/internal/vehicle-metadata/'+process.argv[1],{method:'PATCH',headers:{authorization:'Bearer '+process.argv[2],'content-type':'application/json'},body:JSON.stringify({supplierId:Number(process.argv[3]),depotId:Number(process.argv[4]),locationId:process.argv[5]})});if(!r.ok)throw new Error(await r.text());`,vehicle,admin,String(supplier.id),String(depot.id),depot.locationId],{stdio:'inherit'});
+const body={vehicleId:vehicle,startDate:'2034-01-05',endDate:'2034-01-07',startTime:'10:00',endTime:'10:00',pickupDepotId:depot.id};
+const key=randomUUID();
+await request('/api/v2/reservations',{method:'POST',body,status:401});
+const r=await request('/api/v2/reservations',{method:'POST',body,token:user,key,status:201});
+assert.equal(r.status,'PENDING');assert.equal(r.origin,'WEB');assert.equal(r.bookingClientId,null);assert.equal(r.totalAmount,60);assert.equal(r.startsAt,'2034-01-05T15:00:00.000Z');
+assert.equal((await request('/api/v2/reservations',{method:'POST',body,token:user,key,status:201})).id,r.id);
+await request('/api/v2/reservations',{method:'POST',body,token:admin,key:randomUUID(),status:409});
+assert.ok((await request('/api/v2/reservations/my',{token:user})).data.some(x=>x.id===r.id));
+await request('/api/v2/reservations',{token:user,status:403});
+assert.ok((await request('/api/v2/reservations',{token:admin})).data.some(x=>x.id===r.id));
+await request('/api/v2/reservations/'+r.id,{method:'PATCH',body:{endDate:'2034-01-08'},token:user,status:409});
+await request('/api/v2/payments',{token:user,status:403});
+assert.ok(Array.isArray(await request('/api/v2/payments',{token:admin})));
+assert.equal((await request('/api/v2/reservations/'+r.id+'/cancel',{method:'POST',token:user})).status,'CANCELLED');
+assert.equal((await request('/api/v2/reservations/'+r.id,{token:user})).status,'CANCELLED');
+const next=await request('/api/v2/reservations',{method:'POST',body,token:user,key:randomUUID(),status:201});
+assert.notEqual(next.id,r.id);
+await request('/api/v2/reservations/'+next.id+'/cancel',{method:'POST',token:user});
+console.log('Public V2 web reservation, Ecuador dates, contention, owner access and cancellation coverage passed.');
