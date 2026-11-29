@@ -20,6 +20,8 @@ jobs:
       - run: node tests/distributed/domain-smoke.mjs
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T availability-service node --input-type=module - < tests/distributed/availability-smoke.mjs
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T reservations-service node --input-type=module - < tests/distributed/saga-smoke.mjs
+      - run: docker compose -f docker-compose.microservices.yml --profile full exec -T notifications-service node --input-type=module - < tests/distributed/notifications-smoke.mjs
+      - run: docker compose -f docker-compose.microservices.yml --profile full exec -T webhooks-service node --input-type=module - < tests/distributed/webhooks-smoke.mjs
       - if: always()
         run: docker compose -f docker-compose.microservices.yml --profile full logs --no-color
       - if: always()

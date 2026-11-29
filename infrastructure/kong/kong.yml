@@ -64,6 +64,12 @@ services:
         paths: ["~^/api/v2/search/listings$"]
         methods: ["GET", "OPTIONS"]
         strip_path: false
+  - name: webhooks-service
+    url: http://webhooks-service:3113
+    routes:
+      - name: autos-webhooks-v1
+        paths: ["~^/autos/v1/webhooks(?:/|$)"]
+        strip_path: false
 plugins:
   - name: rate-limiting
     config: { minute: 180, policy: local }

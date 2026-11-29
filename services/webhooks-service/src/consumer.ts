@@ -21,7 +21,7 @@ export class WebhookConsumer implements OnApplicationBootstrap,OnApplicationShut
    await ch.assertExchange('maneja.domain.events','topic',{durable:true});
    await ch.assertExchange('maneja.dlx','topic',{durable:true});
    await ch.assertQueue('webhooks.lifecycle.dlq',{durable:true});for(const key of ["reservation.confirmed.v1","reservation.cancelled.v1","branch.changed.v1"])await ch.bindQueue('webhooks.lifecycle.dlq','maneja.dlx',key);
-   await ch.assertQueue('webhooks.lifecycle.v1',{durable:true,arguments:{'x-dead-letter-exchange':'maneja.dlx'}});
+   await ch.assertQueue('webhooks.lifecycle.v1',{durable:true,arguments:{'x-queue-type':'quorum','x-delivery-limit':20,'x-dead-letter-exchange':'maneja.dlx'}});
    for(const key of ["reservation.confirmed.v1","reservation.cancelled.v1","branch.changed.v1"])await ch.bindQueue('webhooks.lifecycle.v1','maneja.domain.events',key);
    await ch.prefetch(1);
    await ch.consume('webhooks.lifecycle.v1',raw=>{if(raw)void this.handle(ch,raw);},{noAck:false});this.ch=ch;
@@ -30,7 +30,7 @@ export class WebhookConsumer implements OnApplicationBootstrap,OnApplicationShut
  }
  private async handle(ch:Channel,raw:ConsumeMessage){
   try{await this.apply(JSON.parse(raw.content.toString('utf8')));ch.ack(raw);}
-  catch(e){this.log.error(e instanceof Error?e.message:'Projection failed');try{ch.nack(raw,false,false);}catch{/* connection closed: broker requeues unacked */}}
+  catch(e){this.log.error(e instanceof Error?e.message:'Projection failed');await new Promise(r=>setTimeout(r,1500));try{ch.nack(raw,false,true);}catch{/* connection closed: broker requeues unacked */}}
  }
  async apply(e:unknown){
   if(!isRow(e)||!isUuid(e.event_id)||e.schema_version!==1||typeof e.event_type!=='string'||!["reservation.confirmed.v1","reservation.cancelled.v1","branch.changed.v1"].includes(e.event_type)||!isRow(e.data)||typeof e.occurred_at!=='string'||!Number.isFinite(Date.parse(e.occurred_at)))throw new Error('Invalid webhook event');

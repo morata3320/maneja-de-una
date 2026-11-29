@@ -21,7 +21,7 @@ export class LifecycleConsumer implements OnApplicationBootstrap,OnApplicationSh
    await ch.assertExchange('maneja.domain.events','topic',{durable:true});
    await ch.assertExchange('maneja.dlx','topic',{durable:true});
    await ch.assertQueue('notifications.lifecycle.dlq',{durable:true});for(const key of ["reservation.confirmed.v1","reservation.cancelled.v1","reservation.rejected.v1"])await ch.bindQueue('notifications.lifecycle.dlq','maneja.dlx',key);
-   await ch.assertQueue('notifications.lifecycle.v1',{durable:true,arguments:{'x-dead-letter-exchange':'maneja.dlx'}});
+   await ch.assertQueue('notifications.lifecycle.v1',{durable:true,arguments:{'x-queue-type':'quorum','x-delivery-limit':20,'x-dead-letter-exchange':'maneja.dlx'}});
    for(const key of ["reservation.confirmed.v1","reservation.cancelled.v1","reservation.rejected.v1"])await ch.bindQueue('notifications.lifecycle.v1','maneja.domain.events',key);
    await ch.prefetch(1);
    await ch.consume('notifications.lifecycle.v1',raw=>{if(raw)void this.handle(ch,raw);},{noAck:false});this.ch=ch;
@@ -30,7 +30,7 @@ export class LifecycleConsumer implements OnApplicationBootstrap,OnApplicationSh
  }
  private async handle(ch:Channel,raw:ConsumeMessage){
   try{await this.apply(JSON.parse(raw.content.toString('utf8')));ch.ack(raw);}
-  catch(e){this.log.error(e instanceof Error?e.message:'Projection failed');try{ch.nack(raw,false,false);}catch{/* connection closed: broker requeues unacked */}}
+  catch(e){this.log.error(e instanceof Error?e.message:'Projection failed');await new Promise(r=>setTimeout(r,1500));try{ch.nack(raw,false,true);}catch{/* connection closed: broker requeues unacked */}}
  }
  async apply(e:unknown){
   if(!isRow(e)||!isUuid(e.event_id)||e.schema_version!==1||e.producer!=='reservations-service'||typeof e.event_type!=='string'||!["reservation.confirmed.v1","reservation.cancelled.v1","reservation.rejected.v1"].includes(e.event_type)||!isRow(e.data)||!isUuid(e.data.reservation_id))throw new Error('Invalid lifecycle event');
