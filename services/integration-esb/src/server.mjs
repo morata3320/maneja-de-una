@@ -21,9 +21,9 @@ function send(res,status,body,type='application/json'){res.writeHead(status,{'co
 async function user(req){
  const a=req.headers.authorization;if(typeof a!=='string'||!/^Bearer [^\s]+$/i.test(a))throw new Failure(401,'Authentication required');
  const base=process.env.USERS_SERVICE_URL;if(!base)throw new Failure(503,'Identity service unavailable');
- let r;try{r=await fetch(new URL('/api/v2/auth/me',base),{headers:{authorization:a,'x-correlation-id':correlation(req),...(tracing(req)?{traceparent:tracing(req)}:{})},signal:AbortSignal.timeout(3000),redirect:'error'});}catch{throw new Failure(503,'Identity service unavailable');}
+ let r;try{r=await fetch(new URL('/api/v2/auth/identity',base),{headers:{authorization:a,'x-correlation-id':correlation(req),...(tracing(req)?{traceparent:tracing(req)}:{})},signal:AbortSignal.timeout(3000),redirect:'error'});}catch{throw new Failure(503,'Identity service unavailable');}
  if(r.status===401||r.status===403)throw new Failure(r.status,'Access denied');if(!r.ok)throw new Failure(503,'Identity service unavailable');
- const identity=await r.json();if(typeof identity?.id!=='string')throw new Failure(401,'Invalid identity');
+ const identity=await r.json();if(identity?.status!=='ACTIVE'||typeof identity?.id!=='string')throw new Failure(401,'Invalid identity');
 }
 function validate(b){
  if(!b||typeof b.vehicle_id!=='string'||!uuid.test(b.vehicle_id)||typeof b.starts_at!=='string'||typeof b.ends_at!=='string'||![b.starts_at,b.ends_at].every(x=>x.length<=50&&/(?:Z|[+-]\d{2}:\d{2})$/i.test(x)&&Number.isFinite(Date.parse(x)))||Date.parse(b.starts_at)>=Date.parse(b.ends_at))throw new Failure(400,'Invalid interval');

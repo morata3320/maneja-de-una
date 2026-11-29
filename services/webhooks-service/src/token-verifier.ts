@@ -24,6 +24,7 @@ export class JwtTokenVerifier extends TokenVerifier {
   constructor() {
     super();
     if (process.env.AUTH_MODE === 'local') {
+      if (process.env.NODE_ENV === 'production') throw new Error('Local OAuth fixture forbidden in production');
       this.key = new TextEncoder().encode(
         requiredSecret('AUTOS_LOCAL_JWT_SECRET'),
       );
@@ -44,7 +45,7 @@ export class JwtTokenVerifier extends TokenVerifier {
       this.key = createRemoteJWKSet(url);
       this.issuer = process.env.AUTH_ISSUER;
       this.audience = process.env.AUTH_AUDIENCE;
-      this.algorithms = ['RS256', 'ES256'];
+      this.algorithms = ['RS256'];
     }
   }
   async verify(token: string): Promise<Principal> {

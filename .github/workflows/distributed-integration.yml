@@ -32,6 +32,7 @@ jobs:
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T notifications-service node --input-type=module - < tests/distributed/notifications-smoke.mjs
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T webhooks-service node --input-type=module - < tests/distributed/webhooks-smoke.mjs
       - run: node tests/distributed/protocols-smoke.mjs
+      - run: node tests/distributed/security-smoke.mjs
       - if: always()
         run: docker compose -f docker-compose.microservices.yml --profile full logs --no-color
       - if: always()

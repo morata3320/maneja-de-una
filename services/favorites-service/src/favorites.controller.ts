@@ -14,7 +14,7 @@ export class FavoritesController {
     if (!base) throw new ServiceUnavailableException('Identity service not configured');
     let response: Response;
     try {
-      response = await fetch(new URL('/api/v2/auth/me', base), {
+      response = await fetch(new URL('/api/v2/auth/identity', base), {
         headers: { authorization }, signal: AbortSignal.timeout(3000), redirect: 'error',
       });
     } catch {
@@ -22,8 +22,8 @@ export class FavoritesController {
     }
     if (response.status === 401 || response.status === 403) throw new UnauthorizedException();
     if (!response.ok) throw new ServiceUnavailableException('Identity service unavailable');
-    const identity = await response.json().catch(() => null) as { id?: string } | null;
-    if (typeof identity?.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity.id)) throw new UnauthorizedException('Invalid identity');
+    const identity = await response.json().catch(() => null) as { id?: string; status?: string } | null;
+    if (identity?.status !== 'ACTIVE' || typeof identity?.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity.id)) throw new UnauthorizedException('Invalid identity');
     return identity.id;
   }
 
