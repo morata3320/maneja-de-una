@@ -1,9 +1,11 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, NotFoundException, Post, ServiceUnavailableException, UseGuards } from '@nestjs/common';
-import { IsDateString, IsOptional, IsUUID } from 'class-validator';
+import { IsDateString, IsOptional, IsUUID, IsString, Length } from 'class-validator';
 import { DataSource } from 'typeorm';
 import {InternalGuard} from './internal.guard.js';
 
-class ReserveRange { @IsUUID() vehicle_id!: string; @IsUUID() reservation_id!: string; @IsDateString() starts_at!: string; @IsDateString() ends_at!: string; }
+class ReserveRange { @IsUUID() vehicle_id!: string; @IsUUID() reservation_id!: string; @IsDateString() starts_at!: string; @IsDateString() ends_at!: string; @IsOptional() @IsUUID() hold_id?:string; @IsOptional() @IsString() @Length(1,200) owner_id?:string; }
+class HoldRange {@IsUUID() hold_id!:string; @IsUUID() search_id!:string; @IsUUID() vehicle_id!:string; @IsString() @Length(1,200) owner_id!:string; @IsDateString() starts_at!:string; @IsDateString() ends_at!:string;}
+type Hold={id:string;search_id:string;vehicle_id:string;owner_id:string;starts_at:Date;ends_at:Date;expires_at:Date;consumed_by:string|null};
 class DeliverBlock { @IsUUID() reservation_id!: string; @IsDateString() delivered_at!: string; }
 class ReleaseBlock { @IsUUID() reservation_id!: string; @IsOptional() @IsDateString() returned_at?: string; }
 type Block={id:string;vehicle_id:string;reservation_id:string;starts_at:Date;ends_at:Date;released_at:Date|null;delivered_at:Date|null;returned_at:Date|null;cooldown_ends_at:Date|null};
@@ -36,12 +38,31 @@ export class AvailabilityService {
       `SELECT EXISTS(SELECT 1 FROM inventory_blocks WHERE vehicle_id=$1 AND (
         (released_at IS NULL AND starts_at<$3 AND (ends_at>$2 OR (delivered_at IS NOT NULL AND returned_at IS NULL)))
         OR (cooldown_ends_at IS NOT NULL AND returned_at<$3 AND cooldown_ends_at>$2)
-      )) AS blocked`,[input.vehicle_id,start,end]);
+      )) OR EXISTS(SELECT 1 FROM inventory_holds WHERE vehicle_id=$1 AND consumed_by IS NULL AND expires_at>now() AND starts_at<$3 AND ends_at>$2) AS blocked`,[input.vehicle_id,start,end]);
     return {blocked:row.blocked,checked_at:new Date().toISOString()};
+  }
+  async hold(input:HoldRange){
+    const start=date(input.starts_at),end=date(input.ends_at);
+    if(start>=end||start<new Date())throw new BadRequestException('Período inválido.');
+    const ttl=Number(process.env.HOLD_TTL_MINUTES??10);
+    if(!Number.isFinite(ttl)||ttl<=0||ttl>60)throw new ServiceUnavailableException('HOLD_TTL_MINUTES inválido');
+    return (await this.database.get()).transaction(async m=>{
+      await m.query("SELECT pg_advisory_xact_lock(hashtextextended('hold:'||$1,0))",[input.hold_id]);
+      await m.query("SELECT pg_advisory_xact_lock(hashtextextended('vehicle:'||$1,0))",[input.vehicle_id]);
+      const [old]=await m.query<Hold[]>('SELECT * FROM inventory_holds WHERE id=$1 FOR UPDATE',[input.hold_id]);
+      if(old){
+        if(old.owner_id!==input.owner_id||old.search_id!==input.search_id||old.vehicle_id!==input.vehicle_id||+new Date(old.starts_at)!==+start||+new Date(old.ends_at)!==+end||old.consumed_by||+new Date(old.expires_at)<=Date.now())throw new ConflictException('Hold incompatible o expirado');
+        return {hold_id:old.id,expires_at:old.expires_at,status:'HELD'};
+      }
+      const [conflict]=await m.query<Array<{blocked:boolean}>>(`SELECT EXISTS(SELECT 1 FROM inventory_blocks WHERE vehicle_id=$1 AND ((released_at IS NULL AND starts_at<$3 AND (ends_at>$2 OR (delivered_at IS NOT NULL AND returned_at IS NULL))) OR (cooldown_ends_at IS NOT NULL AND returned_at<$3 AND cooldown_ends_at>$2))) OR EXISTS(SELECT 1 FROM inventory_holds WHERE vehicle_id=$1 AND consumed_by IS NULL AND expires_at>now() AND starts_at<$3 AND ends_at>$2) AS blocked`,[input.vehicle_id,start,end]);
+      if(conflict.blocked)throw new ConflictException('Vehículo no disponible');
+      const [h]=await m.query<Hold[]>('INSERT INTO inventory_holds(id,search_id,vehicle_id,owner_id,starts_at,ends_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,now()+$7*interval \'1 minute\') RETURNING *',[input.hold_id,input.search_id,input.vehicle_id,input.owner_id,start,end,ttl]);
+      return {hold_id:h.id,expires_at:h.expires_at,status:'HELD'};
+    });
   }
   async reserve(range:ReserveRange){
     const start=date(range.starts_at),end=date(range.ends_at);
-    if(start>=end)throw new BadRequestException('Período inválido.');
+    if(start>=end||Boolean(range.hold_id)!==Boolean(range.owner_id))throw new BadRequestException('Período o hold inválido.');
     const db=await this.database.get();
     return db.transaction(async m=>{
       // Serialize retries for one reservation and concurrent requests for one vehicle.
@@ -52,6 +73,12 @@ export class AvailabilityService {
         if(existing.vehicle_id!==range.vehicle_id||+new Date(existing.starts_at)!==+start||+new Date(existing.ends_at)!==+end||existing.released_at)throw new ConflictException('Reserva incompatible o liberada.');
         return {reserved:true,idempotent:true,block_id:existing.id};
       }
+      if(range.hold_id){
+        const [hold]=await m.query<Hold[]>('SELECT * FROM inventory_holds WHERE id=$1 FOR UPDATE',[range.hold_id]);
+        if(!hold||hold.owner_id!==range.owner_id||hold.vehicle_id!==range.vehicle_id||+new Date(hold.starts_at)!==+start||+new Date(hold.ends_at)!==+end||hold.consumed_by||+new Date(hold.expires_at)<=Date.now())throw new ConflictException('Hold inválido o expirado');
+      }
+      const [held]=await m.query<Hold[]>('SELECT id FROM inventory_holds WHERE vehicle_id=$1 AND consumed_by IS NULL AND expires_at>now() AND starts_at<$3 AND ends_at>$2 AND ($4::uuid IS NULL OR id<>$4) LIMIT 1',[range.vehicle_id,start,end,range.hold_id??null]);
+      if(held)throw new ConflictException('Vehículo bloqueado por hold.');
       const [conflict]=await m.query<Block[]>(
         `SELECT id FROM inventory_blocks WHERE vehicle_id=$1 AND (
           (released_at IS NULL AND starts_at<$3 AND (ends_at>$2 OR (delivered_at IS NOT NULL AND returned_at IS NULL)))
@@ -59,6 +86,7 @@ export class AvailabilityService {
         ) LIMIT 1 FOR UPDATE`,[range.vehicle_id,start,end]);
       if(conflict)throw new ConflictException('Vehículo no disponible para el intervalo solicitado.');
       const [block]=await m.query<Block[]>('INSERT INTO inventory_blocks(id,vehicle_id,reservation_id,starts_at,ends_at) VALUES(gen_random_uuid(),$1,$2,$3,$4) RETURNING id',[range.vehicle_id,range.reservation_id,start,end]);
+      if(range.hold_id)await m.query('UPDATE inventory_holds SET consumed_by=$2 WHERE id=$1',[range.hold_id,range.reservation_id]);
       return {reserved:true,idempotent:false,block_id:block.id};
     });
   }
@@ -107,6 +135,7 @@ export class AvailabilityController{
   constructor(private readonly service:AvailabilityService){}
   @Get('health') health(){return {status:'ok'};}
   @Get('ready') ready(){return this.service.ready();}
+  @Post('hold') @UseGuards(InternalGuard) hold(@Body() input:HoldRange){return this.service.hold(input);}
   @Post('reserve') @UseGuards(InternalGuard) reserve(@Body() range:ReserveRange){return this.service.reserve(range);}
   @Post('deliver') @UseGuards(InternalGuard) deliver(@Body() input:DeliverBlock){return this.service.deliver(input);}
   @Post('release') @UseGuards(InternalGuard) release(@Body() input:ReleaseBlock){return this.service.release(input);}

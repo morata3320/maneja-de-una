@@ -13,4 +13,7 @@ await dataSource.transaction(async manager => {
   await manager.query('CREATE INDEX IF NOT EXISTS inventory_blocks_cooldown_idx ON inventory_blocks(vehicle_id, returned_at, cooldown_ends_at) WHERE cooldown_ends_at IS NOT NULL');
   await manager.query('CREATE INDEX IF NOT EXISTS inventory_blocks_active_range_idx ON inventory_blocks(vehicle_id, starts_at, ends_at) WHERE released_at IS NULL');
 });
-await dataSource.destroy();
+await dataSource.query(`
+CREATE TABLE IF NOT EXISTS inventory_holds(id uuid PRIMARY KEY,search_id uuid NOT NULL,vehicle_id uuid NOT NULL,owner_id text NOT NULL,starts_at timestamptz NOT NULL,ends_at timestamptz NOT NULL,expires_at timestamptz NOT NULL,consumed_by uuid UNIQUE REFERENCES inventory_blocks(reservation_id),created_at timestamptz NOT NULL DEFAULT now(),CHECK(starts_at<ends_at));
+CREATE INDEX IF NOT EXISTS inventory_holds_range ON inventory_holds(vehicle_id,starts_at,ends_at,expires_at) WHERE consumed_by IS NULL;
+`);await dataSource.destroy();
