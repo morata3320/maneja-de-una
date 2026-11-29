@@ -4,6 +4,7 @@ if(process.env.OTEL_SDK_DISABLED!=='true'&&process.env.OTEL_EXPORTER_OTLP_ENDPOI
  const {getNodeAutoInstrumentations}=require('@opentelemetry/auto-instrumentations-node');
  const {metrics}=require('@opentelemetry/api');
  const meter=metrics.getMeter('maneja.runtime');
+ const requests=meter.createCounter('maneja.http.requests');
  const service=process.env.OTEL_SERVICE_NAME||'unknown-service';
  let pending=0;
  function log(record){
@@ -22,7 +23,7 @@ if(process.env.OTEL_SDK_DISABLED!=='true'&&process.env.OTEL_EXPORTER_OTLP_ENDPOI
    applyCustomAttributesOnSpan:(span,req,res)=>{
     if(!res||typeof res.statusCode!=='number'||typeof res.writeHead!=='function')return;
     const method=String(req?.method||'OTHER').toUpperCase();
-    meter.createCounter('maneja.http.requests').add(1,{method,status:String(res.statusCode)});
+    requests.add(1,{method,status:String(res.statusCode)});
     const sc=span.spanContext();
     log({kind:'http_access',method,status:res.statusCode,trace_id:sc.traceId,span_id:sc.spanId});
    }

@@ -37,3 +37,6 @@ Checkpoints de ChatGPT:
 - Dos componentes de integración añadidos a Compose y Kong, sin bases de datos ni dependencia de apps/api. Prueba cruzada preparada; CI no verificada. CheckInterval informa bloqueo persistido, no stock comercial garantizado. mTLS requiere certificados configurados en producción; fixtures locales no son configuración productiva.
 
 - 6ebe23a / 829615d: SDK OpenTelemetry en 15 runtimes y preload común. Overlay de observabilidad con Collector, Jaeger, Prometheus, Grafana y ELK, perfil local opcional. Sin prueba de ejecución; propagación persistente AMQP aún pendiente. Logs HTTP best effort; no afirmar centralización de todos los logs ni seguridad productiva.
+
+- f30fb30: overlay de observabilidad, configuración de herramientas y dashboard.
+- 712ccb6 / 3cf3440: propagación W3C persistida en siete outboxes, spans productor/consumidor en cuatro consumidores y relay con mandatory/confirm. Prueba CI de trazabilidad HTTP/AMQP, métricas y logs añadida; no ejecutada ni certificada. La entrada anterior sobre propagación pendiente queda superada por estos commits, a nivel de código.

@@ -1,0 +1,37 @@
+name: Distributed observability
+on:
+  workflow_dispatch:
+  push:
+    branches: [migration-distributed-foundation]
+    paths:
+      - 'docker-compose.observability.yml'
+      - 'packages/telemetry/**'
+      - 'infrastructure/observability/**'
+      - 'tests/distributed/observability-smoke.mjs'
+      - '.github/workflows/distributed-observability.yml'
+permissions:
+  contents: read
+jobs:
+  trace-metrics-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COMPOSE_FILE: docker-compose.microservices.yml:docker-compose.observability.yml
+      COMPOSE_PROFILES: gateway,observability,logs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check packages/telemetry/preload.cjs
+      - run: |
+          for f in services/*/src/trace-context.ts services/customers-service/src/messaging/trace-context.ts; do
+            cmp packages/telemetry/trace-context.ts "$f"
+          done
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 300
+      - run: node tests/distributed/observability-smoke.mjs
+      - if: always()
+        run: docker compose logs --no-color --tail 200
+      - if: always()
+        run: docker compose down --volumes
