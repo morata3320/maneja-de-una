@@ -1,0 +1,36 @@
+"""Read-only composition over extracted domains. No direct database access."""
+type Query {
+  vehicle(id: ID!): Vehicle
+  vehicles(page: Int = 1, limit: Int = 20, search: String): VehiclePage!
+  listings(page: Int = 1, limit: Int = 20, search: String, minPrice: Float, maxPrice: Float): ListingPage!
+  me: User!
+  myFavorites: [Vehicle!]!
+  intervalCheck(vehicleId: ID!, startsAt: String!, endsAt: String!): IntervalCheck!
+}
+type Vehicle {
+  id: ID!
+  brand: String
+  model: String
+  category: String
+  description: String
+  year: Int
+  transmission: String
+  fuelType: String
+  pricePerDay: Float
+  active: Boolean
+}
+type Listing {
+  id: ID!
+  listingId: ID!
+  brand: String
+  model: String
+  category: String
+  description: String
+  pricePerDay: Float!
+  currency: String!
+}
+type VehiclePage { data: [Vehicle!]!, total: Int!, page: Int!, limit: Int! }
+type ListingPage { data: [Listing!]!, total: Int!, page: Int!, limit: Int!, availabilityVerified: Boolean! }
+type User { id: ID!, email: String, firstName: String, lastName: String, role: String }
+"""A clear interval is not a guarantee of commercial availability."""
+type IntervalCheck { blocked: Boolean!, checkedAt: String!, availabilityVerified: Boolean! }
