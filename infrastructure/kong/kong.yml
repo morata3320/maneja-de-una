@@ -1,0 +1,23 @@
+_format_version: "3.0"
+_transform: true
+services:
+  - name: customers-service
+    url: http://customers-service:3102
+    routes:
+      - name: booking-customers-v3
+        paths: ["/api/v3/clientes"]
+        methods: ["GET", "POST"]
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config: { minute: 120, policy: local }
+          - name: correlation-id
+            config: { header_name: X-Correlation-Id, generator: uuid, echo_downstream: true }
+          - name: cors
+            config:
+              origins: ["http://localhost:5173"]
+              methods: ["GET", "POST", "OPTIONS"]
+              headers: ["Content-Type", "X-API-Key", "X-Correlation-Id", "traceparent"]
+              exposed_headers: ["X-Correlation-Id"]
+              credentials: false
+              max_age: 3600

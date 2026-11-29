@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maneja-de-una.local/events/client.upserted.v1.json",
+  "title": "client.upserted.v1",
+  "type": "object",
+  "required": ["event_id", "event_type", "occurred_at", "producer", "schema_version", "data"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "const": "client.upserted.v1" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "producer": { "const": "customers-service" },
+    "correlation_id": { "type": ["string", "null"] },
+    "causation_id": { "type": ["string", "null"] },
+    "schema_version": { "const": 1 },
+    "data": {
+      "type": "object",
+      "required": ["client_id", "name", "email", "identification", "phone", "license", "version"],
+      "properties": {
+        "client_id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "identification": { "type": "string" },
+        "phone": { "type": "string" },
+        "license": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
