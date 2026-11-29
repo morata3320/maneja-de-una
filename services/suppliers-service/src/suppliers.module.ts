@@ -1,0 +1,1 @@
+import{Module}from'@nestjs/common';import{SuppliersController}from'./suppliers.controller.js';import{SuppliersService}from'./suppliers.service.js';import{Database}from'./database.js';@Module({controllers:[SuppliersController],providers:[SuppliersService,Database]})export class SuppliersModule{}
