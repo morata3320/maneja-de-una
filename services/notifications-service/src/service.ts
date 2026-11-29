@@ -1,5 +1,6 @@
 import {BadRequestException,Body,ConflictException,Controller,Get,Injectable,Logger,NotFoundException,OnApplicationBootstrap,OnApplicationShutdown,Param,ParseUUIDPipe,Post,UseGuards} from '@nestjs/common';
 import {Database} from './db.js';
+import {InternalGuard} from './internal.guard.js';
 import {BookingCheckinClient,type BookingCheckinPayload} from './booking-checkin.client.js';
 type Row=Record<string,unknown>;
 type Job={order_id:string;client_id:string;external_order_id:string;payload:BookingCheckinPayload;correlation_id:string;status:string;attempts:number;response_payload:Row|null;last_error:string|null};

@@ -1,0 +1,8 @@
+import 'reflect-metadata';import {DataSource} from 'typeorm';const db=new DataSource({type:'postgres',url:process.env.DATABASE_URL!});await db.initialize();try{await db.query(`
+CREATE TABLE IF NOT EXISTS webhook_subscriptions(id uuid PRIMARY KEY,owner_id text NOT NULL,url text NOT NULL,events jsonb NOT NULL,encrypted_secret text,active boolean NOT NULL DEFAULT true,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS webhook_inbox(event_id uuid PRIMARY KEY,processed_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS webhook_unrouted(event_id uuid PRIMARY KEY,reason text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS webhook_outbox(id uuid PRIMARY KEY,owner_id text,event_type text NOT NULL,resource_id text NOT NULL,data jsonb NOT NULL,dispatched boolean NOT NULL DEFAULT false,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS webhook_delivery_attempts(id uuid PRIMARY KEY,event_id uuid NOT NULL REFERENCES webhook_outbox(id),subscription_id uuid NOT NULL REFERENCES webhook_subscriptions(id),status text NOT NULL DEFAULT 'PENDING',attempt_count integer NOT NULL DEFAULT 0,next_attempt_at timestamptz NOT NULL DEFAULT now(),last_error text,last_status integer,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(event_id,subscription_id));
+CREATE INDEX IF NOT EXISTS webhook_delivery_pending ON webhook_delivery_attempts(next_attempt_at) WHERE status='PENDING';
+`);}finally{await db.destroy();}

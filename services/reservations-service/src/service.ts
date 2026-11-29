@@ -1,5 +1,5 @@
 import {BadRequestException,Body,ConflictException,Controller,Get,Headers,Injectable,NotFoundException,Param,ParseUUIDPipe,Post,ServiceUnavailableException,UseGuards} from '@nestjs/common';
-import {IsDateString,IsString,IsUUID,MaxLength,MinLength} from 'class-validator';
+import {IsDateString,IsString,IsUUID,MaxLength,MinLength,IsOptional} from 'class-validator';
 import {createHash,randomUUID} from 'node:crypto';
 import {DataSource,type EntityManager} from 'typeorm';
 import {InternalGuard} from './internal.guard.js';
@@ -7,8 +7,9 @@ class RequestReservation {
  @IsUUID() vehicle_id!:string; @IsUUID() client_id!:string;
  @IsDateString() pickup_at!:string; @IsDateString() dropoff_at!:string;
  @IsString() @MinLength(1) @MaxLength(200) correlation_id!:string;
+ @IsOptional() @IsString() @MinLength(1) @MaxLength(200) owner_id?:string;
 }
-export type Reservation={id:string;pnr:string;vehicle_id:string;client_id:string;pickup_at:Date;dropoff_at:Date;status:string;correlation_id:string;amount:string|null;currency:string;payment_id:string|null;previous_status:string|null};
+export type Reservation={id:string;pnr:string;vehicle_id:string;client_id:string;owner_id:string|null;pickup_at:Date;dropoff_at:Date;status:string;correlation_id:string;amount:string|null;currency:string;payment_id:string|null;previous_status:string|null};
 export type Saga={reservation_id:string;state:string;step:string;payment_key:string|null;refund_key:string|null;last_error:string|null};
 type Prior={request_hash:string|null;response:{reservation_id:string}};
 const keyPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -47,7 +48,7 @@ export class ReservationsService{
   if(!key||!keyPattern.test(key))throw new BadRequestException('Idempotency-Key UUIDv4 requerida');
   const pickup=new Date(input.pickup_at),dropoff=new Date(input.dropoff_at);
   if(!zoned(input.pickup_at)||!zoned(input.dropoff_at)||!Number.isFinite(+pickup)||!Number.isFinite(+dropoff)||pickup>=dropoff)throw new BadRequestException('Período inválido');
-  const normalized={vehicle_id:input.vehicle_id,client_id:input.client_id,pickup_at:pickup.toISOString(),dropoff_at:dropoff.toISOString()};
+  const normalized={vehicle_id:input.vehicle_id,client_id:input.client_id,owner_id:input.owner_id??null,pickup_at:pickup.toISOString(),dropoff_at:dropoff.toISOString()};
   const hash=createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
   const result=await(await this.database.get()).transaction(async m=>{
    await m.query("SELECT pg_advisory_xact_lock(hashtextextended('reservation-key:'||$1,0))",[key]);
@@ -56,7 +57,7 @@ export class ReservationsService{
    if(pickup<new Date())throw new BadRequestException('Fechas pasadas');
    const amount=await this.quote(input.vehicle_id,Math.ceil((+dropoff-+pickup)/86400000));
    const id=randomUUID(),pnr='MDU-'+id.replaceAll('-','').slice(0,12).toUpperCase();
-   const [r]=await m.query<Reservation[]>("INSERT INTO reservations(id,pnr,vehicle_id,client_id,pickup_at,dropoff_at,status,correlation_id,amount) VALUES($1,$2,$3,$4,$5,$6,'PENDING_AVAILABILITY',$7,$8) RETURNING *",[id,pnr,input.vehicle_id,input.client_id,pickup,dropoff,input.correlation_id,amount]);
+   const [r]=await m.query<Reservation[]>("INSERT INTO reservations(id,pnr,vehicle_id,client_id,pickup_at,dropoff_at,status,correlation_id,amount,owner_id) VALUES($1,$2,$3,$4,$5,$6,'PENDING_AVAILABILITY',$7,$8,$9) RETURNING *",[id,pnr,input.vehicle_id,input.client_id,pickup,dropoff,input.correlation_id,amount,input.owner_id??null]);
    await m.query("INSERT INTO reservation_sagas(id,reservation_id,state,step,correlation_id) VALUES($1,$2,'ACTIVE','AVAILABILITY_RESERVE',$3)",[randomUUID(),id,r.correlation_id]);
    await m.query('INSERT INTO reservation_idempotency(idempotency_key,request_hash,response) VALUES($1,$2,$3)',[key,hash,{reservation_id:id}]);
    await emit(m,r,'reservation.requested.v1',{...normalized,correlation_id:r.correlation_id,reservation_id:id,pnr});

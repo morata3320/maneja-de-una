@@ -58,7 +58,7 @@ export class SagaConsumer implements OnApplicationBootstrap,OnApplicationShutdow
    const added=await m.query<Row[]>('INSERT INTO reservation_inbox(event_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING event_id',[e.event_id]);if(!added.length)return;
    const [r]=await m.query<Reservation[]>('SELECT * FROM reservations WHERE id=$1 FOR UPDATE',[id]);if(!r)throw new InvalidEvent('Unknown reservation');
    const [s]=await m.query<Saga[]>('SELECT * FROM reservation_sagas WHERE reservation_id=$1 FOR UPDATE',[id]);if(!s)throw new InvalidEvent('Unknown saga');
-   const basic={reservation_id:id,pnr:r.pnr,vehicle_id:r.vehicle_id,client_id:r.client_id,pickup_at:r.pickup_at,dropoff_at:r.dropoff_at};
+   const basic={reservation_id:id,pnr:r.pnr,vehicle_id:r.vehicle_id,client_id:r.client_id,owner_id:r.owner_id,pickup_at:r.pickup_at,dropoff_at:r.dropoff_at};
    if(type==='reservation.requested.v1'&&r.status==='PENDING_AVAILABILITY'){
     try{
      const result=await this.call('availability','reserve',{reservation_id:id,vehicle_id:r.vehicle_id,starts_at:r.pickup_at,ends_at:r.dropoff_at},undefined,r.correlation_id);
