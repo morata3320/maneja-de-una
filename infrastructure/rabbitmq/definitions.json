@@ -1,15 +1,85 @@
 {
-  "vhosts": [{ "name": "/customers" }],
+  "vhosts": [
+    {
+      "name": "/customers"
+    }
+  ],
   "exchanges": [
-    { "name": "maneja.domain.events", "vhost": "/customers", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
-    { "name": "maneja.commands", "vhost": "/customers", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
-    { "name": "maneja.retry", "vhost": "/customers", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
-    { "name": "maneja.dlx", "vhost": "/customers", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+    {
+      "name": "maneja.domain.events",
+      "vhost": "/customers",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "maneja.commands",
+      "vhost": "/customers",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "maneja.retry",
+      "vhost": "/customers",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "maneja.dlx",
+      "vhost": "/customers",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
   ],
   "queues": [
-    { "name": "customers-service.client-projection", "vhost": "/customers", "durable": true, "auto_delete": false, "arguments": { "x-dead-letter-exchange": "maneja.dlx" } }
+    {
+      "name": "customers-service.client-projection",
+      "vhost": "/customers",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "maneja.dlx"
+      }
+    }
   ],
   "bindings": [
-    { "source": "maneja.domain.events", "vhost": "/customers", "destination": "customers-service.client-projection", "destination_type": "queue", "routing_key": "client.upserted.v1", "arguments": {} }
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "customers-service.client-projection",
+      "destination_type": "queue",
+      "routing_key": "client.upserted.v1",
+      "arguments": {}
+    }
+  ],
+  "users": [
+    {
+      "name": "platform",
+      "password_hash": "AQIDBKEQJuentvxQ25DabcnqyShhN4qojENLOPhrDIJRpA/H",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "user": "platform",
+      "vhost": "/customers",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
   ]
 }

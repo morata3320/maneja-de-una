@@ -21,3 +21,46 @@ services:
               exposed_headers: ["X-Correlation-Id"]
               credentials: false
               max_age: 3600
+  - name: users-service
+    url: http://users-service:3101
+    routes:
+      - name: users-domain-routes
+        paths: ["~^/api/v2/auth(?:/|$)"]
+        strip_path: false
+  - name: suppliers-service
+    url: http://suppliers-service:3103
+    routes:
+      - name: suppliers-domain-routes
+        paths: ["~^/api/v2/suppliers(?:/|$)"]
+        strip_path: false
+  - name: branches-service
+    url: http://branches-service:3104
+    routes:
+      - name: branches-domain-routes
+        paths: ["~^/api/v2/locations(?:/|$)", "~^/api/v2/depots(?:/|$)", "~^/api/v2/depot-scores(?:/|$)"]
+        strip_path: false
+  - name: favorites-service
+    url: http://favorites-service:3105
+    routes:
+      - name: favorites-domain-routes
+        paths: ["~^/api/v1/favorites(?:/|$)", "~^/api/v2/favorites(?:/|$)"]
+        strip_path: false
+  - name: catalog-service
+    url: http://catalog-service:3106
+    routes:
+      - name: catalog-domain-routes
+        paths: ["~^/api/v2/vehicles(?:/|$)", "~^/api/v2/brands(?:/|$)", "~^/api/v2/vehicle-models(?:/|$)"]
+        strip_path: false
+plugins:
+  - name: rate-limiting
+    config: { minute: 180, policy: local }
+  - name: correlation-id
+    config: { header_name: X-Correlation-Id, generator: uuid, echo_downstream: true }
+  - name: cors
+    config:
+      origins: ["http://localhost:5173"]
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+      headers: ["Authorization", "Content-Type", "X-API-Key", "X-Correlation-Id", "Idempotency-Key", "traceparent"]
+      exposed_headers: ["X-Correlation-Id"]
+      credentials: false
+      max_age: 3600
