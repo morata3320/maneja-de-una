@@ -1,3 +1,4 @@
+import {messageSpan} from './trace-context.js';
 import {Injectable,Logger,OnApplicationBootstrap,OnApplicationShutdown} from '@nestjs/common';
 import {connect,type ChannelModel,type Channel,type ConsumeMessage} from 'amqplib';
 import {randomUUID} from 'node:crypto';
@@ -34,7 +35,7 @@ export class SagaConsumer implements OnApplicationBootstrap,OnApplicationShutdow
  private async handle(ch:Channel,raw:ConsumeMessage){
   try{
    let e:Row;try{e=JSON.parse(raw.content.toString('utf8'));}catch{throw new InvalidEvent('Invalid JSON');}
-   await this.apply(e);ch.ack(raw);
+   await messageSpan('process',raw.fields.routingKey,raw.properties.headers?.traceparent,()=>this.apply(e));ch.ack(raw);
   }catch(e){
    this.log.error(e instanceof Error?e.message:'Saga failed');
    if(!(e instanceof InvalidEvent))await new Promise(r=>setTimeout(r,1500));

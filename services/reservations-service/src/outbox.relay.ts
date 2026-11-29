@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { connect, type ChannelModel, type ConfirmChannel } from 'amqplib';
 import { Database } from './service.js';
-type EventRow={id:string;event_type:string;payload:unknown;correlation_id:string|null;created_at:Date;attempts:number};
+import {messageSpan} from './trace-context.js';
+type EventRow={id:string;event_type:string;payload:unknown;correlation_id:string|null;created_at:Date;attempts:number;traceparent:string|null};
 @Injectable()
 export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger=new Logger(OutboxRelay.name);
@@ -37,6 +38,7 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
     return ch;
   }
   private async publish(row:EventRow){
+    await messageSpan('publish',row.event_type,row.traceparent,async headers=>{
     const ch=await this.open();
     await new Promise<void>((resolve,reject)=>{
       let returned=false;
@@ -44,8 +46,9 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
       const done=(error?:Error|null)=>{clearTimeout(timer);ch.off('return',onReturn);if(error||returned)reject(error??new Error('Unroutable event'));else resolve();};
       const timer=setTimeout(()=>done(new Error('Publish confirmation timeout')),5000);
       ch.on('return',onReturn);
-      try{ch.publish('maneja.domain.events',row.event_type,Buffer.from(JSON.stringify({event_id:row.id,event_type:row.event_type,occurred_at:new Date(row.created_at).toISOString(),producer:process.env.SERVICE_NAME??'reservations-service',correlation_id:row.correlation_id,causation_id:null,schema_version:1,data:row.payload})),{mandatory:true,persistent:true,contentType:'application/json',messageId:row.id},error=>done(error));}
+      try{ch.publish('maneja.domain.events',row.event_type,Buffer.from(JSON.stringify({event_id:row.id,event_type:row.event_type,occurred_at:new Date(row.created_at).toISOString(),producer:process.env.SERVICE_NAME??'reservations-service',correlation_id:row.correlation_id,causation_id:null,schema_version:1,data:row.payload})),{mandatory:true,persistent:true,contentType:'application/json',messageId:row.id,headers},error=>done(error));}
       catch(e){done(e instanceof Error?e:new Error('Publish failed'));}
+    });
     });
   }
   private async flush(){

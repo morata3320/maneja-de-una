@@ -1,3 +1,4 @@
+import {captureTrace} from './trace-context.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
@@ -78,5 +79,5 @@ export class CatalogService{
       return view(snapshot);
     });}catch(e){if((e as {code?:string}).code?.startsWith('23'))throw new ConflictException('Conflicto de integridad');throw e;}
   }
-  private event(m:EntityManager,type:string,payload:unknown,c?:string){return m.query('INSERT INTO outbox_events(id,event_type,payload,correlation_id) VALUES($1,$2,$3,$4)',[randomUUID(),type,payload,c??null]);}
+  private event(m:EntityManager,type:string,payload:unknown,c?:string){return m.query('INSERT INTO outbox_events(id,event_type,payload,correlation_id,traceparent) VALUES($1,$2,$3,$4,$5)',[randomUUID(),type,payload,c??null,captureTrace()]);}
 }

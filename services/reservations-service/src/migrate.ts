@@ -7,4 +7,4 @@ ALTER TABLE reservation_idempotency ADD COLUMN IF NOT EXISTS request_hash text;
 ALTER TABLE reservation_outbox ADD COLUMN IF NOT EXISTS correlation_id text, ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS available_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS last_error text;
 CREATE TABLE IF NOT EXISTS reservation_inbox(event_id uuid PRIMARY KEY,processed_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS reservation_outbox_pending ON reservation_outbox(available_at,id) WHERE published_at IS NULL;
-`);await d.destroy();
+`);await d.query('ALTER TABLE reservation_outbox ADD COLUMN IF NOT EXISTS traceparent text');await d.destroy();

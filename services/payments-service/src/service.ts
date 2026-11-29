@@ -1,3 +1,4 @@
+import {captureTrace} from './trace-context.js';
 import {BadRequestException,Body,ConflictException,Controller,Get,Headers,Injectable,NotFoundException,Post,ServiceUnavailableException,UseGuards} from '@nestjs/common';
 import {IsIn,IsNumber,IsUUID,Min,Max} from 'class-validator';
 import {createHash,randomUUID} from 'node:crypto';
@@ -37,7 +38,7 @@ export class PaymentsService{
  }
  private async event(m:EntityManager,type:string,p:Payment,c?:string){
   const payload={payment_id:p.id,reservation_id:p.reservation_id,status:p.status,simulated:true};
-  await m.query('INSERT INTO payment_outbox(id,event_type,aggregate_id,payload,correlation_id) VALUES($1,$2,$3,$4,$5)',[randomUUID(),type,p.id,payload,c??null]);
+  await m.query('INSERT INTO payment_outbox(id,event_type,aggregate_id,payload,correlation_id,traceparent) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),type,p.id,payload,c??null,captureTrace()]);
   return payload;
  }
  async authorize(input:Authorize,key?:string,c?:string){

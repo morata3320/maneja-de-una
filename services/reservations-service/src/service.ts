@@ -1,3 +1,4 @@
+import {captureTrace} from './trace-context.js';
 import {BadRequestException,Body,ConflictException,Controller,Get,Headers,Injectable,NotFoundException,Param,ParseUUIDPipe,Post,ServiceUnavailableException,UseGuards} from '@nestjs/common';
 import {IsDateString,IsString,IsUUID,MaxLength,MinLength,IsOptional} from 'class-validator';
 import {createHash,randomUUID} from 'node:crypto';
@@ -21,7 +22,7 @@ export class Database{
  async get(){if(this.db.isInitialized)return this.db;if(!this.opening)this.opening=this.db.initialize().finally(()=>{this.opening=undefined;});return this.opening;}
 }
 export async function emit(m:EntityManager,r:Reservation,type:string,payload:unknown){
- await m.query('INSERT INTO reservation_outbox(id,event_type,aggregate_id,payload,correlation_id) VALUES($1,$2,$3,$4,$5)',[randomUUID(),type,r.id,payload,r.correlation_id]);
+ await m.query('INSERT INTO reservation_outbox(id,event_type,aggregate_id,payload,correlation_id,traceparent) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),type,r.id,payload,r.correlation_id,captureTrace()]);
 }
 export async function state(m:EntityManager,id:string,status:string,step:string,sagaState:string,error:string|null=null){
  await m.query('UPDATE reservations SET status=$2,updated_at=now() WHERE id=$1',[id,status]);

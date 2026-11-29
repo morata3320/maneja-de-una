@@ -3,4 +3,4 @@ ALTER TABLE brands ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFA
 ALTER TABLE vehicle_models ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS location_id uuid, ADD COLUMN IF NOT EXISTS supplier_id integer, ADD COLUMN IF NOT EXISTS depot_id integer, ADD COLUMN IF NOT EXISTS mileage integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'AVAILABLE', ADD COLUMN IF NOT EXISTS catalog_version bigint NOT NULL DEFAULT 0;
-`);await db.destroy();
+`);await db.query('ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS traceparent text');await db.destroy();

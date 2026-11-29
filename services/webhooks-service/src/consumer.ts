@@ -1,3 +1,4 @@
+import {messageSpan} from './trace-context.js';
 import {Injectable,Logger,OnApplicationBootstrap,OnApplicationShutdown} from '@nestjs/common';
 import {connect,type ChannelModel,type Channel,type ConsumeMessage} from 'amqplib';
 import {Database} from './db.js';
@@ -29,7 +30,7 @@ export class WebhookConsumer implements OnApplicationBootstrap,OnApplicationShut
   finally{this.opening=false;}
  }
  private async handle(ch:Channel,raw:ConsumeMessage){
-  try{await this.apply(JSON.parse(raw.content.toString('utf8')));ch.ack(raw);}
+  try{await messageSpan('process',raw.fields.routingKey,raw.properties.headers?.traceparent,()=>this.apply(JSON.parse(raw.content.toString('utf8'))));ch.ack(raw);}
   catch(e){this.log.error(e instanceof Error?e.message:'Projection failed');await new Promise(r=>setTimeout(r,1500));try{ch.nack(raw,false,true);}catch{/* connection closed: broker requeues unacked */}}
  }
  async apply(e:unknown){

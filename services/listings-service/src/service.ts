@@ -1,3 +1,4 @@
+import {captureTrace} from './trace-context.js';
 import {BadRequestException,ConflictException,Injectable,NotFoundException,ServiceUnavailableException} from '@nestjs/common';
 import {randomUUID} from 'node:crypto';
 import type {EntityManager} from 'typeorm';
@@ -34,5 +35,5 @@ export class ListingsService{
    if(!r)throw new NotFoundException();await this.event(m,r,c);return r;
   });
  }
- private event(m:EntityManager,r:Listing,c?:string){return m.query('INSERT INTO outbox_events(id,event_type,payload,correlation_id) VALUES($1,$2,$3,$4)',[randomUUID(),'listing.changed.v1',{listing_id:r.id,vehicle_id:r.vehicle_id,visible:r.visible,price:Number(r.published_price),currency:r.currency,version:Number(r.version)},c??null]);}
+ private event(m:EntityManager,r:Listing,c?:string){return m.query('INSERT INTO outbox_events(id,event_type,payload,correlation_id,traceparent) VALUES($1,$2,$3,$4,$5)',[randomUUID(),'listing.changed.v1',{listing_id:r.id,vehicle_id:r.vehicle_id,visible:r.visible,price:Number(r.published_price),currency:r.currency,version:Number(r.version)},c??null,captureTrace()]);}
 }
