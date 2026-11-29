@@ -3,5 +3,6 @@ import { Database, ReservationsController, ReservationsService } from './service
 import {InternalGuard} from './internal.guard.js';
 import {OutboxRelay} from './outbox.relay.js';
 import {SagaConsumer} from './saga.consumer.js';
-@Module({ controllers: [ReservationsController], providers: [Database, ReservationsService, InternalGuard, OutboxRelay, SagaConsumer] })
+import {PublicReservationsController} from './public.controller.js';
+@Module({ controllers: [ReservationsController, PublicReservationsController], providers: [Database, ReservationsService, InternalGuard, OutboxRelay, SagaConsumer] })
 export class ReservationsModule {}
