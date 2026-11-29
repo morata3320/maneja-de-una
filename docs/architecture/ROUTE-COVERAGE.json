@@ -1,0 +1,874 @@
+{
+  "baselineCommit": "cdf849a6fbf0478c9968b2cd24c475a5691920dd",
+  "scope": "Original HTTP decorator declarations, not expanded resources or Swagger routes. Static inventory; no runtime certification.",
+  "expectedFromHistoricalAudit": 107,
+  "observedDeclarations": 107,
+  "counts": {
+    "code-present": 24,
+    "pending-admin": 7,
+    "blocked-delete": 1,
+    "partial-temporal-logistics": 2,
+    "pending-lifecycle": 4,
+    "partial-dynamic-resources": 6,
+    "pending-public": 60,
+    "partial-contract": 3
+  },
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "source": "apps/api/src/auth/auth.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "source": "apps/api/src/auth/auth.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "source": "apps/api/src/auth/auth.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/orders",
+      "source": "apps/api/src/admin/admin.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/:resource",
+      "source": "apps/api/src/admin/admin.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/:resource/:id",
+      "source": "apps/api/src/admin/admin.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/:resource",
+      "source": "apps/api/src/admin/admin.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/:resource/:id",
+      "source": "apps/api/src/admin/admin.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/admin/:resource/:id",
+      "source": "apps/api/src/admin/admin.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "source": "apps/api/src/health/health.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/favorites",
+      "source": "apps/api/src/favorites/favorites.controller.ts",
+      "owner": "favorites",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/favorites/:vehicleId",
+      "source": "apps/api/src/favorites/favorites.controller.ts",
+      "owner": "favorites",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/favorites/:vehicleId",
+      "source": "apps/api/src/favorites/favorites.controller.ts",
+      "owner": "favorites",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/auth/register",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/auth/login",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/auth/me",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/users",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/users/me",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/users/me",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/users/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/users",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/users/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/users/:id/status",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/users/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/users/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "blocked-delete",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/vehicles",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog",
+      "status": "partial-temporal-logistics",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/vehicles/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog",
+      "status": "partial-temporal-logistics",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/vehicles",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog",
+      "status": "pending-lifecycle",
+      "verified": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/vehicles/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog",
+      "status": "pending-lifecycle",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/vehicles/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog",
+      "status": "pending-lifecycle",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/vehicles/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog",
+      "status": "pending-lifecycle",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/:resource",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog/suppliers/branches",
+      "status": "partial-dynamic-resources",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/:resource/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog/suppliers/branches",
+      "status": "partial-dynamic-resources",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/:resource",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog/suppliers/branches",
+      "status": "partial-dynamic-resources",
+      "verified": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/:resource/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog/suppliers/branches",
+      "status": "partial-dynamic-resources",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/:resource/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog/suppliers/branches",
+      "status": "partial-dynamic-resources",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/:resource/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "catalog/suppliers/branches",
+      "status": "partial-dynamic-resources",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/favorites",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "favorites",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/favorites/:vehicleId",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "favorites",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v2/favorites/:vehicleId",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "favorites",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/reservations",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "reservations",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/reservations/my",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "reservations",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/reservations",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "reservations",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/reservations/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "reservations",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/reservations/:id",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "reservations",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/reservations/:id/cancel",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "reservations",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/payments/simulate",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "payments",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/payments",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "payments",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/admin/dashboard",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "domain-specific",
+      "status": "pending-admin",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/health",
+      "source": "apps/api/src/v2/v2.controller.ts",
+      "owner": "users",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/search",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/depots",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/depots/reviews/scores",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/details",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/suppliers",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/constants",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/orders/hold",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/orders/preview",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/orders/create",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/orders/:orderId/modify",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/webhooks",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "webhooks",
+      "status": "partial-contract",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/autos/v1/orders/:orderId",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/autos/v1/orders/:orderId/cancel",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/autos/v1/webhooks",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "webhooks",
+      "status": "partial-contract",
+      "verified": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/autos/v1/webhooks/:id",
+      "source": "apps/api/src/integrations/autos/autos.controller.ts",
+      "owner": "webhooks",
+      "status": "partial-contract",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/health",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/promociones/contrato",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/autos/promociones/contrato",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/eventos",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/search",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/flota",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/orders",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/orders/create",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/reservas",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/reservas/:id/checkin",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/orders/:id/checkin-entrega",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/orders/:id/checkin-devolucion",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/orders/:orderId",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/orders/:orderId/cancel",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/:id/coberturas",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/autos/:id",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/:id/devolucion",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/autos/:id/mantenimiento/registro",
+      "source": "apps/api/src/integrations/autos-v2/autos-v2.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/health",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/search",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/flota",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/promociones/contrato",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v3/autos/promociones/contrato",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/eventos",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/orders",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/orders/create",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/reservas",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/orders/:orderId",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/orders/:orderId/cancel",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/reservas/:id/checkin",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/orders/:id/checkin-entrega",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/orders/:id/checkin-notification/retry",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/orders/:id/checkin-devolucion",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/:id/coberturas",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/autos/:id",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/:id/devolucion",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/autos/:id/mantenimiento/registro",
+      "source": "apps/api/src/integrations/autos-v3/autos-v3.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/health",
+      "source": "apps/api/src/integrations/autos-v3/booking-v3-compatibility.controller.ts",
+      "owner": "integration/domain-specific",
+      "status": "pending-public",
+      "verified": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/clientes",
+      "source": "apps/api/src/integrations/booking/booking-clients.controller.ts",
+      "owner": "customers",
+      "status": "code-present",
+      "verified": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/clientes",
+      "source": "apps/api/src/integrations/booking/booking-clients.controller.ts",
+      "owner": "customers",
+      "status": "code-present",
+      "verified": false
+    }
+  ]
+}

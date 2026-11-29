@@ -1,0 +1,42 @@
+name: Distributed compile matrix
+on:
+  workflow_dispatch:
+  push:
+    branches: [migration-distributed-foundation]
+    paths: ['services/**', 'packages/**', 'tests/distributed/**', '.github/workflows/distributed-build.yml']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  compile:
+    if: github.event_name != 'pull_request' || github.head_ref == 'migration-distributed-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        runtime: [customers-service, users-service, suppliers-service, branches-service, favorites-service, catalog-service, listings-service, search-service, availability-service, reservations-service, payments-service, notifications-service, webhooks-service, integration-esb, graphql-bff]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.runtime }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then
+            npm run build
+          else
+            find src -name '*.mjs' -print0 | xargs -0 -r -n1 node --check
+          fi
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: lockfile-${{ matrix.runtime }}
+          path: services/${{ matrix.runtime }}/package-lock.json
+          retention-days: 7
