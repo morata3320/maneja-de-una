@@ -4,4 +4,4 @@ ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS refunded_at timestampt
 CREATE UNIQUE INDEX IF NOT EXISTS payment_one_per_reservation ON payment_transactions(reservation_id);
 ALTER TABLE payment_outbox ADD COLUMN IF NOT EXISTS correlation_id text, ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS available_at timestamptz NOT NULL DEFAULT now(), ADD COLUMN IF NOT EXISTS last_error text;
 CREATE INDEX IF NOT EXISTS payment_outbox_pending ON payment_outbox(available_at,id) WHERE published_at IS NULL;
-`);await d.query('ALTER TABLE payment_outbox ADD COLUMN IF NOT EXISTS traceparent text');await d.destroy();
+`);await d.query('ALTER TABLE payment_outbox ADD COLUMN IF NOT EXISTS traceparent text');await d.query('ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS payment_reference text, ADD COLUMN IF NOT EXISTS card_brand text, ADD COLUMN IF NOT EXISTS card_last4 text, ADD COLUMN IF NOT EXISTS payer_id uuid');await d.destroy();

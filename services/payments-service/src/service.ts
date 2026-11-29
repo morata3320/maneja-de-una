@@ -1,6 +1,6 @@
 import {captureTrace} from './trace-context.js';
 import {BadRequestException,Body,ConflictException,Controller,Get,Headers,Injectable,NotFoundException,Post,ServiceUnavailableException,UseGuards} from '@nestjs/common';
-import {IsIn,IsNumber,IsUUID,Min,Max} from 'class-validator';
+import {IsIn,IsNumber,IsUUID,Min,Max,IsOptional,Matches} from 'class-validator';
 import {createHash,randomUUID} from 'node:crypto';
 import {DataSource,type EntityManager} from 'typeorm';
 import {InternalGuard} from './internal.guard.js';
@@ -8,9 +8,12 @@ class Authorize {
  @IsUUID() reservation_id!:string;
  @IsNumber({maxDecimalPlaces:2}) @Min(0.01) @Max(10000000) amount!:number;
  @IsIn(['USD']) currency!:string;
+ @IsOptional() @IsIn(['VISA','MASTERCARD','AMEX','UNKNOWN']) card_brand?:string;
+ @IsOptional() @Matches(/^\d{4}$/) card_last4?:string;
+ @IsOptional() @IsUUID() payer_id?:string;
 }
 class Refund {@IsUUID() reservation_id!:string;}
-type Payment={id:string;reservation_id:string;amount:string;currency:string;status:string};
+type Payment={id:string;reservation_id:string;amount:string;currency:string;status:string;payment_reference:string|null;card_brand:string|null;card_last4:string|null;payer_id:string|null;created_at:Date};
 type Prior={request_hash:string|null;response:Record<string,unknown>};
 const keyPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 @Injectable()
@@ -42,12 +45,17 @@ export class PaymentsService{
   return payload;
  }
  async authorize(input:Authorize,key?:string,c?:string){
-  return this.execute(key,input.reservation_id,'authorize',{reservation_id:input.reservation_id,amount:input.amount,currency:input.currency},async m=>{
+  if([input.card_brand,input.card_last4,input.payer_id].some(x=>x!==undefined)&&![input.card_brand,input.card_last4,input.payer_id].every(x=>typeof x==='string'))throw new BadRequestException('Metadatos de pago incompletos');
+  return this.execute(key,input.reservation_id,'authorize',{reservation_id:input.reservation_id,amount:input.amount,currency:input.currency,card_brand:input.card_brand??null,card_last4:input.card_last4??null,payer_id:input.payer_id??null},async m=>{
    const [old]=await m.query<Payment[]>('SELECT * FROM payment_transactions WHERE reservation_id=$1 FOR UPDATE',[input.reservation_id]);
-   if(old){if(Number(old.amount)!==input.amount||old.currency!==input.currency||old.status!=='AUTHORIZED')throw new ConflictException('Pago incompatible');return {payment_id:old.id,reservation_id:old.reservation_id,status:old.status,simulated:true};}
-   const [p]=await m.query<Payment[]>("INSERT INTO payment_transactions(id,reservation_id,amount,currency,status) VALUES($1,$2,$3,$4,'AUTHORIZED') RETURNING *",[randomUUID(),input.reservation_id,input.amount,input.currency]);
-   return this.event(m,'payment.authorized.v1',p,c);
+   if(old){if(Number(old.amount)!==input.amount||old.currency!==input.currency||old.status!=='AUTHORIZED'||old.card_brand!==(input.card_brand??null)||old.card_last4!==(input.card_last4??null)||old.payer_id!==(input.payer_id??null))throw new ConflictException('Pago incompatible');return {payment_id:old.id,reservation_id:old.reservation_id,status:old.status,simulated:true,payment_reference:old.payment_reference};}
+   const [p]=await m.query<Payment[]>("INSERT INTO payment_transactions(id,reservation_id,amount,currency,status,payment_reference,card_brand,card_last4,payer_id) VALUES($1,$2,$3,$4,'AUTHORIZED',$5,$6,$7,$8) RETURNING *",[randomUUID(),input.reservation_id,input.amount,input.currency,'PAY-MDU-'+randomUUID().replaceAll('-','').slice(0,16).toUpperCase(),input.card_brand??null,input.card_last4??null,input.payer_id??null]);
+   return {...await this.event(m,'payment.authorized.v1',p,c),payment_reference:p.payment_reference};
   });
+ }
+ async list(){
+  const rows=await(await this.database.get()).query<Payment[]>('SELECT * FROM payment_transactions ORDER BY created_at DESC,id LIMIT 1000');
+  return rows.map(p=>({id:p.id,paymentReference:p.payment_reference??p.id,reservationId:p.reservation_id,userId:p.payer_id,amount:Number(p.amount),currency:p.currency,status:p.status==='AUTHORIZED'?'APPROVED':p.status,method:'CARD',brand:p.card_brand,last4:p.card_last4,createdAt:p.created_at,customer:null,email:null}));
  }
  async refund(input:Refund,key?:string,c?:string){
   return this.execute(key,input.reservation_id,'refund',{reservation_id:input.reservation_id},async m=>{

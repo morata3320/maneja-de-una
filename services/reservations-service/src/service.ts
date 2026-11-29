@@ -10,7 +10,7 @@ export class RequestReservation {
  @IsString() @MinLength(1) @MaxLength(200) correlation_id!:string;
  @IsOptional() @IsString() @MinLength(1) @MaxLength(200) owner_id?:string;
 }
-export type Reservation={id:string;pnr:string;vehicle_id:string;client_id:string|null;owner_id:string|null;pickup_at:Date;dropoff_at:Date;status:string;correlation_id:string;amount:string|null;currency:string;payment_id:string|null;previous_status:string|null;route:Row|null;vehicle_snapshot:Row|null;extras:string[];driver:Row;created_at:Date;updated_at:Date;card_brand:string|null;card_last4:string|null;payment_reference:string|null};
+export type Reservation={id:string;pnr:string;vehicle_id:string;client_id:string|null;owner_id:string|null;pickup_at:Date;dropoff_at:Date;status:string;correlation_id:string;amount:string|null;currency:string;payment_id:string|null;previous_status:string|null;route:Row|null;vehicle_snapshot:Row|null;extras:string[];driver:Row;created_at:Date;updated_at:Date;payer_id:string|null;card_brand:string|null;card_last4:string|null;payment_reference:string|null};
 export type Saga={reservation_id:string;state:string;step:string;payment_key:string|null;refund_key:string|null;last_error:string|null};
 type WebInput={pickupDepotId?:number;dropoffLocation?:string;extras?:string[];driver?:Record<string,unknown>};
 type Row=Record<string,unknown>;
@@ -88,8 +88,9 @@ export class ReservationsService{
   const vals:unknown[]=[],where:string[]=[];if(!all||actor.role!=='ADMIN'){vals.push(actor.id);where.push('owner_id=
   await(await this.database.get()).transaction(async m=>{
    const [r]=await m.query<Reservation[]>('SELECT * FROM reservations WHERE id=$1 FOR UPDATE',[id]);if(!r)throw new NotFoundException();
-   if(['AUTHORIZING','CONFIRMED'].includes(r.status))return;
+   if(['AUTHORIZING','CONFIRMED'].includes(r.status)){if(card&&(r.card_brand!==card.brand||r.card_last4!==card.last4||r.payer_id!==card.payerId))throw new ConflictException('Pago incompatible');return;}
    if(r.status!=='PENDING_PAYMENT')throw new ConflictException('Reserva no pagable');
+   if(card)await m.query('UPDATE reservations SET card_brand=$2,card_last4=$3,payer_id=$4 WHERE id=$1',[id,card.brand,card.last4,card.payerId]);
    await m.query('UPDATE reservation_sagas SET payment_key=$2 WHERE reservation_id=$1',[id,randomUUID()]);
    await state(m,id,'AUTHORIZING','PAYMENT_AUTHORIZE','ACTIVE');
    await emit(m,r,'reservation.payment-requested.v1',{reservation_id:id});
@@ -170,7 +171,7 @@ export class ReservationsController{
   do{const r=await this.owned(id,actor);if(!pending.includes(r.status))return r;await new Promise(resolve=>setTimeout(resolve,200));}while(Date.now()<deadline);
   throw new ServiceUnavailableException({message:'Operación en curso; consultar reserva antes de reintentar',reservationId:id,idempotencyKey:key});
  }
- async pay(id:string){
+ async pay(id:string,card?:{brand:string;last4:string;payerId:string}){
   await(await this.database.get()).transaction(async m=>{
    const [r]=await m.query<Reservation[]>('SELECT * FROM reservations WHERE id=$1 FOR UPDATE',[id]);if(!r)throw new NotFoundException();
    if(['AUTHORIZING','CONFIRMED'].includes(r.status))return;
