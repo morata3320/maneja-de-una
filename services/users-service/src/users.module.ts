@@ -3,4 +3,5 @@ import { UsersController } from './users.controller.js';
 import { UsersService } from './users.service.js';
 import { Database } from './database.js';
 import { HealthController } from './health.controller.js';
-@Module({controllers:[UsersController,HealthController],providers:[UsersService,Database]}) export class UsersModule {}
+import {SigningKeys} from './signing-keys.js';
+@Module({controllers:[UsersController,HealthController],providers:[UsersService,Database,SigningKeys]}) export class UsersModule {}

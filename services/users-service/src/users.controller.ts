@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
 import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
+import {SigningKeys} from './signing-keys.js';
 import { UsersService } from './users.service.js';
 import { IsEcuadorianCedula, Lowercase, Trim } from './validation.js';
 
@@ -17,7 +18,9 @@ class RegisterDto extends LoginDto {
 }
 @Controller('api/v2/auth')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(private readonly users: UsersService,private readonly keys:SigningKeys) {}
+  @Get('jwks') jwks(){return this.keys.jwks();}
+  @Get('identity') async identity(@Headers('authorization') a?:string){const u=await this.me(a);return {id:u.id,role:u.role,status:u.status};}
   @Post('register') register(@Body() b: RegisterDto) { return this.users.register(b); }
   @Post('login') @HttpCode(200) login(@Body() b: LoginDto) { return this.users.login(b); }
   @Get('me') me(@Headers('authorization') a?: string) {
