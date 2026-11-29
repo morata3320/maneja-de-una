@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "module": "nodenext", "moduleResolution": "nodenext", "target": "ES2023",
+    "outDir": "dist", "rootDir": "src", "declaration": true, "strict": true,
+    "esModuleInterop": true, "skipLibCheck": true, "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}
