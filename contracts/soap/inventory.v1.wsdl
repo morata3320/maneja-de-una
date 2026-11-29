@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:maneja:inventory:v1" targetNamespace="urn:maneja:inventory:v1" name="InventoryService">
+ <wsdl:documentation>Consulta de bloqueos, no confirmación de stock. Requiere Authorization Bearer en HTTP. Dirección local de integración.</wsdl:documentation>
+ <wsdl:types><xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:maneja:inventory:v1" xmlns:mdu="urn:maneja:inventory:v1" elementFormDefault="qualified">
+ <xs:element name="CheckIntervalRequest"><xs:complexType><xs:sequence>
+  <xs:element name="vehicleId" type="xs:string"/><xs:element name="startsAt" type="xs:dateTime"/><xs:element name="endsAt" type="xs:dateTime"/>
+ </xs:sequence></xs:complexType></xs:element>
+ <xs:element name="CheckIntervalResponse"><xs:complexType><xs:sequence>
+  <xs:element name="blocked" type="xs:boolean"/><xs:element name="checkedAt" type="xs:dateTime"/><xs:element name="availabilityVerified" type="xs:boolean"/>
+ </xs:sequence></xs:complexType></xs:element>
+</xs:schema>
+</wsdl:types>
+ <wsdl:message name="CheckIntervalInput"><wsdl:part name="body" element="tns:CheckIntervalRequest"/></wsdl:message>
+ <wsdl:message name="CheckIntervalOutput"><wsdl:part name="body" element="tns:CheckIntervalResponse"/></wsdl:message>
+ <wsdl:portType name="InventoryPortType"><wsdl:operation name="CheckInterval"><wsdl:input message="tns:CheckIntervalInput"/><wsdl:output message="tns:CheckIntervalOutput"/></wsdl:operation></wsdl:portType>
+ <wsdl:binding name="InventorySoapBinding" type="tns:InventoryPortType"><soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/><wsdl:operation name="CheckInterval"><soap:operation soapAction="urn:maneja:inventory:v1:CheckInterval"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation></wsdl:binding>
+ <wsdl:service name="InventoryService"><wsdl:port name="InventorySoapPort" binding="tns:InventorySoapBinding"><soap:address location="http://localhost:8000/soap/inventory"/></wsdl:port></wsdl:service>
+</wsdl:definitions>

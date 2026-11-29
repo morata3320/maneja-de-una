@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:maneja:inventory:v1" xmlns:mdu="urn:maneja:inventory:v1" elementFormDefault="qualified">
+ <xs:element name="CheckIntervalRequest"><xs:complexType><xs:sequence>
+  <xs:element name="vehicleId" type="xs:string"/><xs:element name="startsAt" type="xs:dateTime"/><xs:element name="endsAt" type="xs:dateTime"/>
+ </xs:sequence></xs:complexType></xs:element>
+ <xs:element name="CheckIntervalResponse"><xs:complexType><xs:sequence>
+  <xs:element name="blocked" type="xs:boolean"/><xs:element name="checkedAt" type="xs:dateTime"/><xs:element name="availabilityVerified" type="xs:boolean"/>
+ </xs:sequence></xs:complexType></xs:element>
+</xs:schema>
