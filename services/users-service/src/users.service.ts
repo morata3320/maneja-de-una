@@ -5,7 +5,7 @@ import {SigningKeys} from './signing-keys.js';
 import { Database } from './database.js';
 
 type User={id:string;first_name:string;last_name:string;email:string;password_hash:string;cedula:string;phone:string;role:'USER'|'ADMIN';status:'ACTIVE'|'INACTIVE'|'SUSPENDED';created_at:Date;updated_at:Date};
-const view=(u:User)=>({id:u.id,name:u.first_name+' '+u.last_name,firstName:u.first_name,lastName:u.last_name,email:u.email,cedula:u.cedula,phone:u.phone,role:u.role,status:u.status,active:u.status==='ACTIVE',createdAt:u.created_at,updatedAt:u.updated_at});
+const view=(u:User)=>({id:u.id,name:(u.first_name+' '+u.last_name).trim(),firstName:u.first_name,lastName:u.last_name,email:u.email,cedula:u.cedula,phone:u.phone,role:u.role,status:u.status,active:u.status==='ACTIVE',createdAt:u.created_at,updatedAt:u.updated_at});
 
 @Injectable()
 export class UsersService {
@@ -17,6 +17,12 @@ export class UsersService {
       const [u]=await db.query<User[]>('INSERT INTO users(id,first_name,last_name,email,password_hash,cedula,phone,role,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[randomUUID(),b.firstName.trim(),b.lastName.trim(),b.email.trim().toLowerCase(),await bcrypt.hash(b.password,12),b.cedula.trim(),b.phone.trim(),role,status]);
       return view(u);
     }catch(e){if((e as {code?:string}).code==='23505')throw new ConflictException('Usuario ya existe.');throw e;}
+  }
+  async registerV1(b:{name:string;email:string;password:string}){
+    if(Buffer.byteLength(b.password,'utf8')>72||!b.name.trim())throw new BadRequestException('Datos inválidos');
+    const db=await this.database.db();
+    try{const [u]=await db.query<User[]>('INSERT INTO users(id,first_name,last_name,email,password_hash,role,status) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',[randomUUID(),b.name.trim(),'',b.email.trim().toLowerCase(),await bcrypt.hash(b.password,12),'USER','ACTIVE']);return view(u);}
+    catch(e){if((e as {code?:string}).code==='23505')throw new ConflictException('Email ya registrado.');throw e;}
   }
   async login(b:{email:string;password:string}){
     if(Buffer.byteLength(b.password,'utf8')>72)throw new UnauthorizedException('Credenciales inválidas');
