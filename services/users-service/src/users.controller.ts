@@ -9,7 +9,7 @@ class LoginDto {
   @Lowercase() @IsEmail() @MaxLength(254) email!: string;
   @IsString() @Length(8,72) password!: string;
 }
-class RegisterDto extends LoginDto {
+export class RegisterDto extends LoginDto {
   @Trim() @Length(2,50) @Matches(namePattern) firstName!: string;
   @Trim() @Length(2,50) @Matches(namePattern) lastName!: string;
   @Matches(/^\d{10}$/) @IsEcuadorianCedula() cedula!: string;

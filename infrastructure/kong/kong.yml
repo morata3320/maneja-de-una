@@ -25,7 +25,7 @@ services:
     url: http://users-service:3101
     routes:
       - name: users-domain-routes
-        paths: ["~^/api/v2/auth(?:/|$)"]
+        paths: ["~^/api/v2/auth(?:/|$)", "~^/api/v2/users(?:/|$)"]
         strip_path: false
   - name: suppliers-service
     url: http://suppliers-service:3103
