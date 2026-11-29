@@ -62,3 +62,13 @@ Todos los nuevos eventos internos deben usar una envoltura versionada:
 3. ACK del broker significa persistencia en broker, no procesamiento por Booking.
 4. Usar DLQ, TTL, alertas y replay auditable antes de operar a escala.
 5. Versionar por evento, no mutar esquemas existentes in situ.
+
+## Extracción incremental: eventos comerciales
+
+| Evento | Productor | Consumidor de negocio | Efecto persistente |
+|---|---|---|---|
+| `catalog.vehicle-changed.v1` | Catalog | Search (`search.projection.v1`) | Proyección por vehículo, versión creciente |
+| `catalog.reference-changed.v1` | Catalog | Search | Proyección de marca/modelo/categoría |
+| `listing.changed.v1` | Listings | Search | Proyección de precio y visibilidad por vehículo |
+
+Exchange `maneja.domain.events`, ACK tras commit de inbox y proyección, mensajes inválidos a `search.projection.dlq` vía `maneja.dlx`. Código preparado; prueba real CI pendiente. Retries diferidos de consumidor y proyección de disponibilidad pendientes.

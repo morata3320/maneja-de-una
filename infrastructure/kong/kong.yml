@@ -49,7 +49,20 @@ services:
     url: http://catalog-service:3106
     routes:
       - name: catalog-domain-routes
-        paths: ["~^/api/v2/vehicles(?:/|$)", "~^/api/v2/brands(?:/|$)", "~^/api/v2/vehicle-models(?:/|$)"]
+        paths: ["~^/api/v2/vehicles(?:/|$)", "~^/api/v2/brands(?:/|$)", "~^/api/v2/vehicle-models(?:/|$)", "~^/api/v2/categories(?:/|$)"]
+        strip_path: false
+  - name: listings-service
+    url: http://listings-service:3107
+    routes:
+      - name: listings-domain-routes
+        paths: ["~^/api/v2/listings(?:/|$)"]
+        strip_path: false
+  - name: search-service
+    url: http://search-service:3109
+    routes:
+      - name: search-commercial-listings
+        paths: ["~^/api/v2/search/listings$"]
+        methods: ["GET", "OPTIONS"]
         strip_path: false
 plugins:
   - name: rate-limiting

@@ -64,6 +64,28 @@ for(let i=0;i<30;i++){
   await new Promise(r=>setTimeout(r,1000));
 }
 for(const event of ['branch.changed.v1','supplier.changed.v1','client.upserted.v1'])assert.ok(seen.has(event),'Missing RabbitMQ event '+event);
+
+// Real producer/consumer test: update metadata through the owning runtime.
+const metadata=execFileSync('docker',['compose','-f','docker-compose.microservices.yml','--profile','full','exec','-T','catalog-service','node','--input-type=module','-e',`const r=await fetch('http://127.0.0.1:3106/api/v2/internal/vehicle-metadata/'+process.argv[1],{method:'PATCH',headers:{authorization:'Bearer '+process.argv[2],'content-type':'application/json'},body:JSON.stringify({description:'Vehiculo CI publicado'})});if(!r.ok)throw new Error(await r.text());console.log(await r.text());`,vehicle,token],{encoding:'utf8'});
+assert.equal(JSON.parse(metadata).id,vehicle);
+const listing=await request('/api/v2/listings','POST',{vehicle_id:vehicle,published_price:42.5},token,201);
+async function waitProjection(predicate){
+ for(let i=0;i<30;i++){
+  const result=await request('/api/v2/search/listings?search=Vehiculo%20CI');
+  if(predicate(result))return result;
+  await new Promise(r=>setTimeout(r,1000));
+ }
+ assert.fail('Projection not updated');
+}
+const projected=await waitProjection(r=>r.data.some(v=>v.id===vehicle&&v.pricePerDay===42.5));
+assert.equal(projected.availabilityVerified,false);
+await request('/api/v2/listings/'+listing.id,'PATCH',{published_price:50},token);
+await waitProjection(r=>r.data.some(v=>v.id===vehicle&&v.pricePerDay===50));
+await request('/api/v2/listings/'+listing.id+'/visibility','PATCH',{visible:false},token);
+await waitProjection(r=>!r.data.some(v=>v.id===vehicle));
+const before=sql('postgres-search','search',"SELECT count(*) FROM search_inbox;");
+assert.ok(Number(before.split('\n').map(s=>s.trim()).find(s=>/^\d+$/.test(s)))>=3);
+
 sql('postgres-users','users',"UPDATE users SET status='SUSPENDED' WHERE email='migration-ci@example.test'");
 await request('/api/v2/favorites','GET',undefined,token,401);
 console.log('Distributed domain smoke passed (test consumer only).');

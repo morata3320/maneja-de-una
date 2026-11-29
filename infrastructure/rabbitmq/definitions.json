@@ -51,6 +51,22 @@
       "arguments": {
         "x-dead-letter-exchange": "maneja.dlx"
       }
+    },
+    {
+      "name": "search.projection.v1",
+      "vhost": "/customers",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "maneja.dlx"
+      }
+    },
+    {
+      "name": "search.projection.dlq",
+      "vhost": "/customers",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -60,6 +76,54 @@
       "destination": "customers-service.client-projection",
       "destination_type": "queue",
       "routing_key": "client.upserted.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "search.projection.v1",
+      "destination_type": "queue",
+      "routing_key": "catalog.vehicle-changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "search.projection.v1",
+      "destination_type": "queue",
+      "routing_key": "catalog.reference-changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "search.projection.v1",
+      "destination_type": "queue",
+      "routing_key": "listing.changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "search.projection.dlq",
+      "destination_type": "queue",
+      "routing_key": "catalog.vehicle-changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "search.projection.dlq",
+      "destination_type": "queue",
+      "routing_key": "catalog.reference-changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "search.projection.dlq",
+      "destination_type": "queue",
+      "routing_key": "listing.changed.v1",
       "arguments": {}
     }
   ],

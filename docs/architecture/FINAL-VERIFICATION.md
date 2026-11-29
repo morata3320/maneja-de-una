@@ -1,12 +1,12 @@
 # Verificación incremental (no certificación final)
 
 - Rama remota: migration-distributed-foundation. Base subida: ec9aa673.
-- 10/13 dominios contienen código, con niveles de implementación distintos. Search, Notifications y Webhooks aún no existen como runtimes.
-- Perfil de integración parcial: Customers, Users, Suppliers, Branches, Favorites, Catalog y Availability; los primeros seis tienen rutas Kong. No equivale a una arquitectura final.
+- 11/13 dominios contienen código con niveles de implementación distintos. Notifications y Webhooks aún no existen como runtimes.
+- Perfil de integración parcial: Customers, Users, Suppliers, Branches, Favorites, Catalog, Listings, Search y Availability; Availability queda interno. No equivale a una arquitectura final.
 - Se prepararon pruebas HTTP, PostgreSQL, RabbitMQ (consumidor de prueba), autorización, favoritos, concurrencia, entrega y cooldown en GitHub Actions.
 - No hay resultado confirmado de esas pruebas ni nueva compilación local. Docker local sigue bloqueado según informes previos; el entorno de este chat no puede clonar por red.
 - No se migraron datos productivos, ni se cambiaron Azure, Render, Booking o main.
-- Cobertura de las 107 operaciones, propiedad/migración de 29 tablas, consumidores reales, Saga, GraphQL, gRPC, SOAP/ESB, observabilidad y seguridad final: pendientes.
+- Cobertura de las 107 operaciones, propiedad/migración de 29 tablas, consumidores restantes, Saga, GraphQL, gRPC, SOAP/ESB, observabilidad y seguridad final: pendientes.
 - Los eventos de Suppliers, Customers y Branches tienen outbox y relay; confirmación del broker no demuestra consumo de negocio. La gestión de mensajes sin ruta, reconexión, DLQ y permisos por servicio requiere verificación y mejoras.
 - Los valores de acceso en Compose son exclusivamente fixtures de integración local, no secretos productivos. El perfil full actual es parcial.
 
@@ -16,3 +16,7 @@ Checkpoints de ChatGPT:
 - 0f3b1db8: compatibilidad de autenticación y readiness.
 - 346dd9f2: seis dominios en Kong y Compose, smoke test.
 - aee02871: reglas de disponibilidad y entrega.
+
+- Search aplica catalog.vehicle-changed.v1, catalog.reference-changed.v1 y listing.changed.v1 con inbox transaccional y versiones. Se añadió prueba integral publicación/precio/despublicación; todavía no ejecutada. El endpoint comercial no declara disponibilidad confirmada.
+- ba7ac6a2: CRUD de referencias y outbox de Catálogo.
+- 6cd2ccd9: Publicaciones y proyecciones persistentes de Search.
