@@ -28,6 +28,17 @@ export class AvailabilityService {
     try { await (await this.database.get()).query('SELECT 1'); return {status:'ready'}; }
     catch { throw new ServiceUnavailableException('Database unavailable'); }
   }
+  async checkInterval(input:{vehicle_id:string;starts_at:string;ends_at:string}){
+    if(typeof input.vehicle_id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.vehicle_id)||typeof input.starts_at!=='string'||typeof input.ends_at!=='string')throw new BadRequestException('Invalid interval');
+    const start=date(input.starts_at),end=date(input.ends_at);
+    if(start>=end)throw new BadRequestException('Período inválido.');
+    const [row]=await(await this.database.get()).query<Array<{blocked:boolean}>>(
+      `SELECT EXISTS(SELECT 1 FROM inventory_blocks WHERE vehicle_id=$1 AND (
+        (released_at IS NULL AND starts_at<$3 AND (ends_at>$2 OR (delivered_at IS NOT NULL AND returned_at IS NULL)))
+        OR (cooldown_ends_at IS NOT NULL AND returned_at<$3 AND cooldown_ends_at>$2)
+      )) AS blocked`,[input.vehicle_id,start,end]);
+    return {blocked:row.blocked,checked_at:new Date().toISOString()};
+  }
   async reserve(range:ReserveRange){
     const start=date(range.starts_at),end=date(range.ends_at);
     if(start>=end)throw new BadRequestException('Período inválido.');

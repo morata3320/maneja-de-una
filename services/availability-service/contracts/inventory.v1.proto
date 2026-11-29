@@ -1,0 +1,17 @@
+syntax = "proto3";
+package maneja.inventory.v1;
+
+// Read-only interval check against the inventory owner's persisted blocks.
+// A clear interval is not a stock or reservation guarantee.
+service InventoryService {
+  rpc CheckInterval (CheckIntervalRequest) returns (CheckIntervalResponse);
+}
+message CheckIntervalRequest {
+  string vehicle_id = 1;
+  string starts_at = 2;
+  string ends_at = 3;
+}
+message CheckIntervalResponse {
+  bool blocked = 1;
+  string checked_at = 2;
+}

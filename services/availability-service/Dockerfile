@@ -9,6 +9,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev --ignore-scripts
 COPY --from=build /app/dist ./dist
+COPY contracts ./contracts
 USER node
-EXPOSE 3108
+EXPOSE 3108 50051
 CMD ["node","dist/main.js"]
