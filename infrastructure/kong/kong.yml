@@ -31,13 +31,13 @@ services:
     url: http://suppliers-service:3103
     routes:
       - name: suppliers-domain-routes
-        paths: ["~^/api/v2/suppliers(?:/|$)"]
+        paths: ["~^/api/v2/suppliers(?:/|$)", "~^/autos/v1/suppliers$"]
         strip_path: false
   - name: branches-service
     url: http://branches-service:3104
     routes:
       - name: branches-domain-routes
-        paths: ["~^/api/v2/locations(?:/|$)", "~^/api/v2/depots(?:/|$)", "~^/api/v2/depot-scores(?:/|$)"]
+        paths: ["~^/api/v2/locations(?:/|$)", "~^/api/v2/depots(?:/|$)", "~^/api/v2/depot-scores(?:/|$)", "~^/autos/v1/depots$", "~^/autos/v1/depots/reviews/scores$"]
         strip_path: false
   - name: favorites-service
     url: http://favorites-service:3105
@@ -49,7 +49,7 @@ services:
     url: http://catalog-service:3106
     routes:
       - name: catalog-domain-routes
-        paths: ["~^/api/v2/vehicles(?:/|$)", "~^/api/v2/brands(?:/|$)", "~^/api/v2/vehicle-models(?:/|$)", "~^/api/v2/categories(?:/|$)"]
+        paths: ["~^/api/v2/vehicles(?:/|$)", "~^/api/v2/brands(?:/|$)", "~^/api/v2/vehicle-models(?:/|$)", "~^/api/v2/categories(?:/|$)", "~^/autos/v1/details$", "~^/autos/v1/constants$"]
         strip_path: false
   - name: listings-service
     url: http://listings-service:3107
@@ -110,7 +110,7 @@ plugins:
     config:
       origins: ["http://localhost:5173"]
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
-      headers: ["Authorization", "Content-Type", "X-API-Key", "X-Correlation-Id", "Idempotency-Key", "traceparent", "SOAPAction"]
+      headers: ["Authorization", "Content-Type", "X-API-Key", "X-Correlation-Id", "Idempotency-Key", "traceparent", "SOAPAction", "X-Affiliate-Id"]
       exposed_headers: ["X-Correlation-Id"]
       credentials: false
       max_age: 3600

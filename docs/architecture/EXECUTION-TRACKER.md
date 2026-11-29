@@ -6,13 +6,13 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 |---|---|---|
 | Customers | Runtime existente, Compose/Kong | Equivalencia y backfill, test real RabbitMQ |
 | Users | Auth V1/V2, RS256, identidad y administración V2, health V1/V2 | Eliminación física bloqueada, rotación RS256, migración de sesiones/datos y CI |
-| Suppliers | CRUD V2 paginado, soft delete, relay y autorización, Compose/Kong | Pruebas, garantías de entrega y backfill |
-| Branches | CRUD V2 de locations/depots/depot-scores, auth, outbox, relay | V1, reglas y datos históricos, consumidores, CI |
+| Suppliers | CRUD V2 paginado, consulta Autos V1 suppliers, soft delete, relay y autorización, Compose/Kong | Pruebas, garantías de entrega y backfill |
+| Branches | CRUD V2, consultas Autos V1 depots/scores, auth, outbox, relay | V1, reglas y datos históricos, consumidores, CI |
 | Favorites | V1 y V2 separados, identidad remota y validación de catálogo | Equivalencia de campos y pruebas integradas |
-| Catalog | CRUD de referencias V2, paginación, metadata interna, outbox versionado | Stock, ciclo de vida, filtros logísticos/temporales, backfill y pruebas |
+| Catalog | CRUD de referencias V2, consultas Autos V1 details/constants, paginación, metadata interna, outbox versionado | Stock, ciclo de vida, filtros logísticos/temporales, backfill y pruebas |
 | Listings | Runtime, validación remota de vehículos, publicación/precio/visibilidad, outbox, Compose/Kong | Backfill y pruebas, política de precio propietario |
 | Search | Runtime, inbox, proyecciones persistentes de Catálogo y Publicaciones, DLQ y endpoint comercial | Disponibilidad, búsqueda Autos V1, holds por contrato, retries y backfill |
-| Availability | Bloqueo transaccional, entrega, cooldown, Compose interno | holds, mantenimiento, inventario Booking, mensajería, integración |
+| Availability | Bloqueo transaccional, entrega, cooldown, holds internos con TTL y conversión atómica | Contrato público hold/search_token, mantenimiento, stock.updated, CI |
 | Reservations | Saga, outbox/inbox, creación/consulta/cancelación web V2, dueño autenticado y validación de sucursal | Modificar fechas, conductor, enriquecimiento de clientes, contratos Booking V1/V3, backfill, CI y DLQ |
 | Payments | Simulación V2 coordinada por Saga, listado administrativo, autorización/reembolso y metadatos mínimos | Enriquecimiento de cliente, reconciliación, CI y backfill |
 | Notifications | Runtime, inbox de ciclo de vida, worker de check-in, contrato Booking V1/V3 y ACK | Integrar entrega real con evento/orden y validar cliente, migrar datos, probar ACK externo |

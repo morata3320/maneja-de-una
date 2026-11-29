@@ -57,3 +57,7 @@ Checkpoints de ChatGPT:
 - Kong y Compose integran los dos servicios públicos; rutas internas excluidas. Sin ejecución confirmada. Cuando una Saga supera 8 segundos, respuesta 503 con identificador de reserva para reconciliar; no se declara equivalencia total. Idempotency-Key opcional para web legado, recomendado para reintentos. No se cambió producción.
 
 - Smoke público V2 añadido: fechas Ecuador, precio, idempotencia, colisión de intervalos, autorización y cancelación/reutilización de inventario. La simulación de pago pública todavía requiere una prueba de su contrato específica; el smoke interno de Saga cubre autorización y reembolso. Sin ejecución confirmada.
+
+- b633496: cinco consultas Autos V1 recuperadas en servicios propietarios; paginación HMAC ligada a afiliado y filtros. Contrato OpenAPI canónico intacto. Validación manual parcial; no certificada.
+- c6a1415: holds internos con expiración y conversión atómica bajo el bloqueo de Availability; el check de intervalos considera holds. No publicar hold V1 hasta validar search_token en Search. Las pruebas preparadas no se han ejecutado.
+- Kong/Compose y smoke de consultas/holds añadidos. PAGINATION_SECRET de desarrollo debe sustituirse por secreto de despliegue. No se tocó producción.

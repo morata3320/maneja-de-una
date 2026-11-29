@@ -23,3 +23,17 @@ assert.equal((await call('reserve',range(next,13,14))).status,201);
 assert.equal((await call('reserve',range(randomUUID(),14,15))).status,201);
 assert.equal((await call('reserve',range(winner,8,10))).status,409);
 console.log('Availability concurrency, delivery and cooldown smoke passed.');
+
+const hv=randomUUID(),hid=randomUUID(),owner='booking-ci';
+const h={hold_id:hid,search_id:randomUUID(),vehicle_id:hv,owner_id:owner,starts_at:iso(8),ends_at:iso(10)};
+const placed=await call('hold',h);assert.equal(placed.status,201);assert.equal(placed.body.status,'HELD');
+assert.equal((await call('hold',h)).body.expires_at,placed.body.expires_at);
+assert.equal((await call('reserve',range(randomUUID(),8,10,hv))).status,409);
+const holdReservation=randomUUID();
+assert.equal((await call('reserve',{...range(holdReservation,8,10,hv),hold_id:hid,owner_id:'other'})).status,409);
+assert.equal((await call('reserve',{...range(holdReservation,8,10,hv),hold_id:hid,owner_id:owner})).status,201);
+assert.equal((await call('reserve',{...range(holdReservation,8,10,hv),hold_id:hid,owner_id:owner})).body.idempotent,true);
+assert.equal((await call('hold',h)).status,409);
+assert.equal((await call('release',{reservation_id:holdReservation})).status,201);
+assert.equal((await call('reserve',range(randomUUID(),8,10,hv))).status,201);
+console.log('Hold creation, ownership, contention and atomic conversion smoke passed.');

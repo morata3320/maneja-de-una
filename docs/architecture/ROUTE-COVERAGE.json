@@ -4,7 +4,7 @@
   "expectedFromHistoricalAudit": 107,
   "observedDeclarations": 107,
   "counts": {
-    "code-present": 24,
+    "code-present": 29,
     "pending-admin": 7,
     "blocked-delete": 1,
     "partial-temporal-logistics": 2,
@@ -12,7 +12,7 @@
     "partial-dynamic-resources": 6,
     "partial-public-v2": 7,
     "blocked-date-change": 1,
-    "pending-public": 52,
+    "pending-public": 47,
     "partial-contract": 3
   },
   "operations": [
@@ -428,40 +428,40 @@
       "method": "POST",
       "path": "/autos/v1/depots",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "branches",
+      "status": "code-present",
       "verified": false
     },
     {
       "method": "POST",
       "path": "/autos/v1/depots/reviews/scores",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "branches",
+      "status": "code-present",
       "verified": false
     },
     {
       "method": "POST",
       "path": "/autos/v1/details",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "catalog",
+      "status": "code-present",
       "verified": false
     },
     {
       "method": "POST",
       "path": "/autos/v1/suppliers",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "suppliers",
+      "status": "code-present",
       "verified": false
     },
     {
       "method": "POST",
       "path": "/autos/v1/constants",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "catalog",
+      "status": "code-present",
       "verified": false
     },
     {

@@ -4,7 +4,7 @@
 
 | Estado | Declaraciones |
 |---|---:|
-| code-present | 24 |
+| code-present | 29 |
 | pending-admin | 7 |
 | blocked-delete | 1 |
 | partial-temporal-logistics | 2 |
@@ -12,7 +12,7 @@
 | partial-dynamic-resources | 6 |
 | partial-public-v2 | 7 |
 | blocked-date-change | 1 |
-| pending-public | 52 |
+| pending-public | 47 |
 | partial-contract | 3 |
 
 | Método | Ruta original | Propietario previsto | Estado estático |
@@ -68,11 +68,11 @@
 | GET | `/api/v2/admin/dashboard` | domain-specific | pending-admin |
 | GET | `/api/v2/health` | users | code-present |
 | POST | `/autos/v1/search` | integration/domain-specific | pending-public |
-| POST | `/autos/v1/depots` | integration/domain-specific | pending-public |
-| POST | `/autos/v1/depots/reviews/scores` | integration/domain-specific | pending-public |
-| POST | `/autos/v1/details` | integration/domain-specific | pending-public |
-| POST | `/autos/v1/suppliers` | integration/domain-specific | pending-public |
-| POST | `/autos/v1/constants` | integration/domain-specific | pending-public |
+| POST | `/autos/v1/depots` | branches | code-present |
+| POST | `/autos/v1/depots/reviews/scores` | branches | code-present |
+| POST | `/autos/v1/details` | catalog | code-present |
+| POST | `/autos/v1/suppliers` | suppliers | code-present |
+| POST | `/autos/v1/constants` | catalog | code-present |
 | POST | `/autos/v1/orders/hold` | integration/domain-specific | pending-public |
 | POST | `/autos/v1/orders/preview` | integration/domain-specific | pending-public |
 | POST | `/autos/v1/orders/create` | integration/domain-specific | pending-public |
@@ -125,4 +125,4 @@
 | GET | `/api/v3/clientes` | customers | code-present |
 | POST | `/api/v3/clientes` | customers | code-present |
 
-Las ocho operaciones de Reservas/Pagos V2 tienen código candidato parcial o bloqueo explícito. Falta enriquecimiento de clientes, cambio de fechas seguro, política de conductor, stock completo, datos históricos y ejecución CI.
+Cinco consultas V1 recuperadas en dominios propietarios. Hold interno no se cuenta como operación pública hasta migrar search_token y preview. Reservas/Pagos V2 siguen parciales. Sin certificación CI.
