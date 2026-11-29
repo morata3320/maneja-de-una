@@ -40,3 +40,8 @@ Checkpoints de ChatGPT:
 
 - f30fb30: overlay de observabilidad, configuración de herramientas y dashboard.
 - 712ccb6 / 3cf3440: propagación W3C persistida en siete outboxes, spans productor/consumidor en cuatro consumidores y relay con mandatory/confirm. Prueba CI de trazabilidad HTTP/AMQP, métricas y logs añadida; no ejecutada ni certificada. La entrada anterior sobre propagación pendiente queda superada por estos commits, a nivel de código.
+
+- 3a2893b: emisión/verificación RS256 y JWKS público de Users; clave efímera solo desarrollo, producción requiere clave externa.
+- 4490332: identidad mínima para guards y pruebas de RBAC/ABAC y firma. OAuth2 externo sigue validado por JWKS, no se implementó IdP.
+- 04f8d35: perfil de HTTPS Kong, AMQPS RabbitMQ y mTLS ESB/Availability; certificados descartables no versionados. HTTP interno/DB, ACL por servicio y rotación siguen pendientes.
+- dd6671f: HAL/JSON-LD opcionales en dos GET de catálogo, esquema público y pruebas; JSON por defecto preservado a nivel de código. Pruebas de transporte seguro preparadas. Ninguna prueba nueva verificada por CI; no habilitar producción.

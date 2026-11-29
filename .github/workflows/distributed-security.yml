@@ -1,0 +1,42 @@
+name: Distributed transport security
+on:
+  workflow_dispatch:
+  push:
+    branches: [migration-distributed-foundation]
+    paths:
+      - 'docker-compose.security.yml'
+      - 'infrastructure/security/**'
+      - 'services/users-service/**'
+      - 'services/availability-service/**'
+      - 'services/integration-esb/**'
+      - 'tests/distributed/transport-security-smoke.mjs'
+      - '.github/workflows/distributed-security.yml'
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.microservices.yml:docker-compose.security.yml
+      COMPOSE_PROFILES: gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash infrastructure/security/generate-local-certs.sh
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 240
+      - run: |
+          if curl --silent --fail --max-time 10 https://localhost:8443/api/v2/auth/jwks >/dev/null; then
+            echo "Unexpected trust of disposable CA"; exit 1
+          fi
+          curl --fail --max-time 10 --cacert infrastructure/security/local-certs/ca.crt https://localhost:8443/api/v2/auth/jwks
+      - run: node tests/distributed/transport-security-smoke.mjs
+        env:
+          NODE_EXTRA_CA_CERTS: infrastructure/security/local-certs/ca.crt
+      - if: always()
+        run: docker compose logs --no-color --tail 150
+      - if: always()
+        run: docker compose down --volumes

@@ -5,7 +5,7 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Dominio | Estado de código remoto | Pendiente verificable |
 |---|---|---|
 | Customers | Runtime existente, Compose/Kong | Equivalencia y backfill, test real RabbitMQ |
-| Users | Login/register/me alineados con V2, validación JWT y rol vigente | CRUD de usuarios, RS256, migración de sesiones y datos |
+| Users | Login/register/me alineados con V2, validación JWT y rol vigente | CRUD de usuarios, rotación RS256, migración de sesiones y datos |
 | Suppliers | Runtime, relay, autorización, Compose/Kong | Equivalencia CRUD V2, pruebas, garantías de entrega |
 | Branches | CRUD V2 de locations/depots/depot-scores, auth, outbox, relay | V1, reglas y datos históricos, consumidores, CI |
 | Favorites | V1 y V2 separados, identidad remota y validación de catálogo | Equivalencia de campos y pruebas integradas |
@@ -19,7 +19,7 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Webhooks | Runtime, rutas V1, scope OAuth2, inbox, suscripciones, HMAC, SSRF, entrega/retries | Equivalencia ProblemDetails, backfill, replay y prueba CI |
 | Kong/RabbitMQ | Perfil parcial de integración (13 servicios, 9 detrás de Kong) | Ejecutar CI, colas de negocio, permisos, rutas restantes |
 | GraphQL/gRPC/SOAP/ESB | GraphQL BFF de lectura, gRPC CheckInterval, ESB SOAP 1.1/WSDL/XSD y adaptación JSON, Compose/Kong | CI, integración de frontend y operaciones adicionales según contratos; no confirma stock comercial |
-| Observabilidad/seguridad/interoperabilidad | Bootstrap OTel de 15 runtimes, overlay Collector/Jaeger/Prometheus/Grafana/ELK, Kong OTel | W3C persistente implementado en 7 outboxes/4 consumidores; falta CI, RS256/TLS/JSON-LD/HAL y auditoría PII |
+| Observabilidad/seguridad/interoperabilidad | OTel, W3C en 7 outboxes/4 consumidores, stack de observabilidad, RS256/JWKS, RBAC/ABAC inicial, perfil TLS/mTLS/AMQPS, HAL/JSON-LD de Catálogo | CI, rotación, ACL por servicio, TLS HTTP/DB interno, auditoría PII y cobertura semántica |
 | Backfill/reconciliación | Pendiente | Datos productivos intactos |
 
-Siguiente tarea: seguridad RS256/TLS y formatos JSON-LD/HAL; ejecutar CI de observabilidad y corregir hallazgos; continuar equivalencia de rutas públicas y recuperación DLQ. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.
+Siguiente tarea: priorizar CI real y reparar builds, inventariar y completar las 107 operaciones originales (especialmente Autos V1 y Booking V3/V3.1, Reservas/Pagos), recuperación DLQ, backfill y frontend. Seguridad e interoperabilidad parciales implementadas; no declarar certificación. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.
