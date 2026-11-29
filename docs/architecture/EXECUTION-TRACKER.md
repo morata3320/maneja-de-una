@@ -13,13 +13,13 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Listings | Runtime, validación remota de vehículos, publicación/precio/visibilidad, outbox, Compose/Kong | Backfill y pruebas, política de precio propietario |
 | Search | Runtime, inbox, proyecciones persistentes de Catálogo y Publicaciones, DLQ y endpoint comercial | Disponibilidad, búsqueda Autos V1, holds por contrato, retries y backfill |
 | Availability | Bloqueo transaccional, entrega, cooldown, Compose interno | holds, mantenimiento, inventario Booking, mensajería, integración |
-| Reservations | Código inicial | Idempotencia, contratos públicos, Saga persistente, eventos, datos |
-| Payments | Código inicial | Idempotencia, pagos V2, compensación, eventos, datos |
+| Reservations | Runtime interno, Saga orquestada por consumidor RabbitMQ, outbox/inbox, claves idempotentes, cancelación compensada | Contratos públicos V1/V2/V3, identidad de cliente, logística, backfill, CI y recuperación operativa DLQ |
+| Payments | Runtime interno, autorización/reembolso simulados, unicidad por reserva, outbox y hash idempotente | Contratos públicos, reconciliación, pruebas y backfill |
 | Notifications | No implementado | Check-in, ACK, consumidor |
 | Webhooks | No implementado | Suscripciones, consumidor, entrega, retries |
-| Kong/RabbitMQ | Perfil parcial de integración (9 servicios, 8 detrás de Kong) | Ejecutar CI, colas de negocio, permisos, rutas restantes |
+| Kong/RabbitMQ | Perfil parcial de integración (11 servicios, 8 detrás de Kong) | Ejecutar CI, colas de negocio, permisos, rutas restantes |
 | GraphQL/gRPC/SOAP/ESB | Pendiente | Implementación real |
 | Observabilidad/seguridad/interoperabilidad | Pendiente parcial | Completar requisitos y pruebas |
 | Backfill/reconciliación | Pendiente | Datos productivos intactos |
 
-Siguiente tarea: completar Saga Reservations/Availability/Payments con consumidores persistentes, idempotencia y compensaciones; luego Notifications/Webhooks y contratos públicos. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.
+Siguiente tarea: Notifications/Webhooks con consumidores de ciclo de vida, luego contratos públicos y equivalencia; probar la Saga interna y sus compensaciones. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.

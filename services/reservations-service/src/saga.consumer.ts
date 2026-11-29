@@ -70,7 +70,18 @@ export class SagaConsumer implements OnApplicationBootstrap,OnApplicationShutdow
     await state(m,id,'PENDING_PAYMENT','WAIT_PAYMENT','ACTIVE');await emit(m,r,'reservation.inventory-reserved.v1',basic);
    }else if(type==='reservation.payment-requested.v1'&&r.status==='AUTHORIZING'){
     if(!s.payment_key||!r.amount)throw new InvalidEvent('Missing payment intent');
-    const result=await this.call('payments','authorize',{reservation_id:id,amount:Number(r.amount),currency:r.currency},s.payment_key,r.correlation_id);
+    let result:Row;
+    try{result=await this.call('payments','authorize',{reservation_id:id,amount:Number(r.amount),currency:r.currency},s.payment_key,r.correlation_id);}
+    catch(e){
+      // A definitive validation rejection means no authorization was made. Ambiguous
+      // failures/timeouts must retry the same key; never release on an unknown outcome.
+      if(e instanceof RemoteError&&e.status===400){
+        await m.query("UPDATE reservations SET previous_status='PENDING_PAYMENT' WHERE id=$1",[id]);
+        await state(m,id,'CANCELLING','AVAILABILITY_RELEASE','COMPENSATING','Pago rechazado');
+        await emit(m,r,'reservation.cancellation-requested.v1',{reservation_id:id});return;
+      }
+      throw e;
+    }
     if(result.status!=='AUTHORIZED'||result.reservation_id!==id||result.simulated!==true||typeof result.payment_id!=='string'||!uuid.test(result.payment_id))throw new Error('Invalid payment acknowledgement');
     await m.query('UPDATE reservations SET payment_id=$2 WHERE id=$1',[id,result.payment_id]);
     await state(m,id,'CONFIRMED','DONE','COMPLETED');await emit(m,r,'reservation.confirmed.v1',{...basic,payment_id:result.payment_id});

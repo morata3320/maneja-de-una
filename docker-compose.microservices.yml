@@ -246,6 +246,7 @@ services:
       NODE_ENV: development
       PORT: 3108
       DATABASE_URL: postgres://availability:availability_dev@postgres-availability:5432/availability_db
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
     depends_on:
       postgres-availability: { condition: service_healthy }
     command: ["sh", "-c", "node dist/migrate.js && node dist/main.js"]
@@ -327,6 +328,81 @@ services:
       timeout: 4s
       retries: 24
 
+  postgres-reservations:
+    image: postgres:16-alpine
+    profiles: [full]
+    environment:
+      POSTGRES_USER: reservations
+      POSTGRES_PASSWORD: reservations_dev
+      POSTGRES_DB: reservations_db
+    volumes:
+      - reservations-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservations -d reservations_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  reservations-service:
+    build: ./services/reservations-service
+    profiles: [full]
+    environment:
+      NODE_ENV: "development"
+      PORT: "3110"
+      DATABASE_URL: "postgres://reservations:reservations_dev@postgres-reservations:5432/reservations_db"
+      SERVICE_NAME: "reservations-service"
+      RABBITMQ_URL: "amqp://platform:platform@rabbitmq:5672/%2Fcustomers"
+      RABBITMQ_ENABLED: "true"
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
+      CATALOG_SERVICE_URL: "http://catalog-service:3106"
+      AVAILABILITY_SERVICE_URL: "http://availability-service:3108"
+      PAYMENTS_SERVICE_URL: "http://payments-service:3111"
+    depends_on:
+      postgres-reservations: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    command: ["sh", "-c", "node dist/migrate.js && node dist/main.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3110/api/internal/reservations/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  postgres-payments:
+    image: postgres:16-alpine
+    profiles: [full]
+    environment:
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: payments_dev
+      POSTGRES_DB: payments_db
+    volumes:
+      - payments-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments -d payments_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  payments-service:
+    build: ./services/payments-service
+    profiles: [full]
+    environment:
+      NODE_ENV: "development"
+      PORT: "3111"
+      DATABASE_URL: "postgres://payments:payments_dev@postgres-payments:5432/payments_db"
+      SERVICE_NAME: "payments-service"
+      RABBITMQ_URL: "amqp://platform:platform@rabbitmq:5672/%2Fcustomers"
+      RABBITMQ_ENABLED: "true"
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
+    depends_on:
+      postgres-payments: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    command: ["sh", "-c", "node dist/migrate.js && node dist/main.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3111/api/internal/payments/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
   kong:
     image: kong:3.8
     profiles: [gateway, full]
@@ -358,3 +434,5 @@ volumes:
   availability-postgres:
   listings-postgres:
   search-postgres:
+  reservations-postgres:
+  payments-postgres:

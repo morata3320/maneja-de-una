@@ -67,6 +67,31 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "reservations.saga.v1",
+      "vhost": "/customers",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-delivery-limit": 20,
+        "x-dead-letter-exchange": "maneja.dlx"
+      }
+    },
+    {
+      "name": "reservations.saga.dlq",
+      "vhost": "/customers",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "reservation.lifecycle.pending",
+      "vhost": "/customers",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -124,6 +149,118 @@
       "destination": "search.projection.dlq",
       "destination_type": "queue",
       "routing_key": "listing.changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservations.saga.v1",
+      "destination_type": "queue",
+      "routing_key": "reservation.requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservations.saga.v1",
+      "destination_type": "queue",
+      "routing_key": "reservation.payment-requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservations.saga.v1",
+      "destination_type": "queue",
+      "routing_key": "reservation.cancellation-requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservations.saga.v1",
+      "destination_type": "queue",
+      "routing_key": "reservation.refund-requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "reservations.saga.dlq",
+      "destination_type": "queue",
+      "routing_key": "reservation.requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "reservations.saga.dlq",
+      "destination_type": "queue",
+      "routing_key": "reservation.payment-requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "reservations.saga.dlq",
+      "destination_type": "queue",
+      "routing_key": "reservation.cancellation-requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.dlx",
+      "vhost": "/customers",
+      "destination": "reservations.saga.dlq",
+      "destination_type": "queue",
+      "routing_key": "reservation.refund-requested.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservation.lifecycle.pending",
+      "destination_type": "queue",
+      "routing_key": "reservation.inventory-reserved.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservation.lifecycle.pending",
+      "destination_type": "queue",
+      "routing_key": "reservation.confirmed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservation.lifecycle.pending",
+      "destination_type": "queue",
+      "routing_key": "reservation.cancelled.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservation.lifecycle.pending",
+      "destination_type": "queue",
+      "routing_key": "reservation.rejected.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservation.lifecycle.pending",
+      "destination_type": "queue",
+      "routing_key": "payment.authorized.v1",
+      "arguments": {}
+    },
+    {
+      "source": "maneja.domain.events",
+      "vhost": "/customers",
+      "destination": "reservation.lifecycle.pending",
+      "destination_type": "queue",
+      "routing_key": "payment.refunded.v1",
       "arguments": {}
     }
   ],

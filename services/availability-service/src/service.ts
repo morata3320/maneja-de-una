@@ -17,7 +17,8 @@ function date(value:string) {
 @Injectable()
 export class Database {
   readonly db=new DataSource({type:'postgres',url:process.env.DATABASE_URL!});
-  async get(){if(!this.db.isInitialized)await this.db.initialize();return this.db;}
+  private opening?:Promise<DataSource>;
+  async get(){if(this.db.isInitialized)return this.db;if(!this.opening)this.opening=this.db.initialize().finally(()=>{this.opening=undefined;});return this.opening;}
 }
 
 @Injectable()

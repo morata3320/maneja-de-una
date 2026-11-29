@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 const base='http://127.0.0.1:3108/api/internal/availability';
 async function call(action,body){
- const r=await fetch(base+'/'+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
+ const r=await fetch(base+'/'+action,{method:'POST',headers:{'content-type':'application/json','x-internal-service-key':process.env.INTERNAL_SERVICE_KEY},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});
  return {status:r.status,body:await r.json()};
 }
 const vehicle=randomUUID(), first=randomUUID(), second=randomUUID();

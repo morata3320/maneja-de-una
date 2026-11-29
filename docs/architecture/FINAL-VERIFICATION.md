@@ -2,7 +2,7 @@
 
 - Rama remota: migration-distributed-foundation. Base subida: ec9aa673.
 - 11/13 dominios contienen código con niveles de implementación distintos. Notifications y Webhooks aún no existen como runtimes.
-- Perfil de integración parcial: Customers, Users, Suppliers, Branches, Favorites, Catalog, Listings, Search y Availability; Availability queda interno. No equivale a una arquitectura final.
+- Perfil de integración parcial: Customers, Users, Suppliers, Branches, Favorites, Catalog, Listings, Search, Availability, Reservations y Payments; estos tres últimos quedan internos. No equivale a una arquitectura final.
 - Se prepararon pruebas HTTP, PostgreSQL, RabbitMQ (consumidor de prueba), autorización, favoritos, concurrencia, entrega y cooldown en GitHub Actions.
 - No hay resultado confirmado de esas pruebas ni nueva compilación local. Docker local sigue bloqueado según informes previos; el entorno de este chat no puede clonar por red.
 - No se migraron datos productivos, ni se cambiaron Azure, Render, Booking o main.
@@ -20,3 +20,7 @@ Checkpoints de ChatGPT:
 - Search aplica catalog.vehicle-changed.v1, catalog.reference-changed.v1 y listing.changed.v1 con inbox transaccional y versiones. Se añadió prueba integral publicación/precio/despublicación; todavía no ejecutada. El endpoint comercial no declara disponibilidad confirmada.
 - ba7ac6a2: CRUD de referencias y outbox de Catálogo.
 - 6cd2ccd9: Publicaciones y proyecciones persistentes de Search.
+
+- a719997: autorización y reembolso simulados idempotentes; guard de comandos internos.
+- 421e2f3: Saga orquestada por RabbitMQ con pasos persistentes e idempotencia; no inicia pago automático.
+- Se preparó prueba de concurrencia, pago y compensación Saga; CI no verificada. Las rutas públicas de reservas/pagos, validación de cliente, entrega coordinada, datos históricos y recuperación de DLQ siguen pendientes. La cola reservation.lifecycle.pending conserva eventos para futuros consumidores; no es un consumidor de negocio.

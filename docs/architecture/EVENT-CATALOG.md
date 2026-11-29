@@ -72,3 +72,7 @@ Todos los nuevos eventos internos deben usar una envoltura versionada:
 | `listing.changed.v1` | Listings | Search | Proyección de precio y visibilidad por vehículo |
 
 Exchange `maneja.domain.events`, ACK tras commit de inbox y proyección, mensajes inválidos a `search.projection.dlq` vía `maneja.dlx`. Código preparado; prueba real CI pendiente. Retries diferidos de consumidor y proyección de disponibilidad pendientes.
+
+## Saga interna incremental
+
+`reservations.saga.v1` (quorum, ACK manual tras commit, inbox, reentrega acotada y DLQ) consume `reservation.requested.v1`, `reservation.payment-requested.v1`, `reservation.cancellation-requested.v1`, `reservation.refund-requested.v1`. El orquestador usa comandos HTTP internos autenticados a Availability y Payments con operaciones idempotentes. Los resultados se registran en la saga y outbox locales; los pagos emiten `payment.authorized.v1` y `payment.refunded.v1`. La reserva no se cobra al crearla; espera una solicitud explícita. Cancelar libera el inventario y, si existe autorización, solicita reembolso antes de finalizar. Un timeout no se interpreta como rechazo definitivo. `reservation.lifecycle.pending` retiene resultados para integración futura de notificaciones/webhooks; no se declara consumo de negocio. Contratos públicos y recuperación operativa de DLQ pendientes.
