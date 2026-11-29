@@ -1,3 +1,4 @@
+import {captureTrace} from './trace-context.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
@@ -80,7 +81,7 @@ export class BranchesService {
     });
   }
   private event(m:EntityManager,name:string,c:Resource,row:Row,operation:string,correlation?:string) {
-    return m.query('INSERT INTO outbox_events(id,event_type,aggregate_id,payload,correlation_id) VALUES($1,$2,$3,$4,$5)',
-      [randomUUID(),'branch.changed.v1',String(row[c.id]),{resource:name,operation,record:expose(row)},correlation??null]);
+    return m.query('INSERT INTO outbox_events(id,event_type,aggregate_id,payload,correlation_id,traceparent) VALUES($1,$2,$3,$4,$5,$6)',
+      [randomUUID(),'branch.changed.v1',String(row[c.id]),{resource:name,operation,record:expose(row)},correlation??null,captureTrace()]);
   }
 }

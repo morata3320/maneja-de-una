@@ -1,3 +1,4 @@
+import {captureTrace} from '../messaging/trace-context.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Database } from '../persistence/database.js';
@@ -51,7 +52,7 @@ export class CustomersService {
       );
       await manager.query(
         'INSERT INTO outbox_events(id,event_type,aggregate_id,payload,correlation_id,traceparent) VALUES($1,$2,$3,$4,$5,$6)',
-        [randomUUID(), 'client.upserted.v1', id, { client_id: id, ...input, version }, correlationId ?? null, traceparent ?? null],
+        [randomUUID(), 'client.upserted.v1', id, { client_id: id, ...input, version }, correlationId ?? null, captureTrace(traceparent)],
       );
       return { client_id: id };
     });
