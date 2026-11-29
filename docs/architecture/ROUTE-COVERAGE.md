@@ -1,6 +1,6 @@
 # Inventario de operaciones originales
 
-Se extrajeron 107 declaraciones HTTP de diez archivos fuente (incluyen múltiples clases en V2). La auditoría histórica informó 107; el recuento coincide. No se expanden los recursos dinámicos ni Swagger. Ninguna fila tiene certificación de runtime. No confundir code-present con equivalencia completa. 
+107 declaraciones HTTP originales; sin expandir recursos dinámicos ni Swagger. Ninguna fila tiene certificación de runtime.
 
 | Estado | Declaraciones |
 |---|---:|
@@ -10,7 +10,9 @@ Se extrajeron 107 declaraciones HTTP de diez archivos fuente (incluyen múltiple
 | partial-temporal-logistics | 2 |
 | pending-lifecycle | 4 |
 | partial-dynamic-resources | 6 |
-| pending-public | 60 |
+| partial-public-v2 | 7 |
+| blocked-date-change | 1 |
+| pending-public | 52 |
 | partial-contract | 3 |
 
 | Método | Ruta original | Propietario previsto | Estado estático |
@@ -55,14 +57,14 @@ Se extrajeron 107 declaraciones HTTP de diez archivos fuente (incluyen múltiple
 | GET | `/api/v2/favorites` | favorites | code-present |
 | POST | `/api/v2/favorites/:vehicleId` | favorites | code-present |
 | DELETE | `/api/v2/favorites/:vehicleId` | favorites | code-present |
-| POST | `/api/v2/reservations` | reservations | pending-public |
-| GET | `/api/v2/reservations/my` | reservations | pending-public |
-| GET | `/api/v2/reservations` | reservations | pending-public |
-| GET | `/api/v2/reservations/:id` | reservations | pending-public |
-| PATCH | `/api/v2/reservations/:id` | reservations | pending-public |
-| POST | `/api/v2/reservations/:id/cancel` | reservations | pending-public |
-| POST | `/api/v2/payments/simulate` | payments | pending-public |
-| GET | `/api/v2/payments` | payments | pending-public |
+| POST | `/api/v2/reservations` | reservations | partial-public-v2 |
+| GET | `/api/v2/reservations/my` | reservations | partial-public-v2 |
+| GET | `/api/v2/reservations` | reservations | partial-public-v2 |
+| GET | `/api/v2/reservations/:id` | reservations | partial-public-v2 |
+| PATCH | `/api/v2/reservations/:id` | reservations | blocked-date-change |
+| POST | `/api/v2/reservations/:id/cancel` | reservations | partial-public-v2 |
+| POST | `/api/v2/payments/simulate` | payments | partial-public-v2 |
+| GET | `/api/v2/payments` | payments | partial-public-v2 |
 | GET | `/api/v2/admin/dashboard` | domain-specific | pending-admin |
 | GET | `/api/v2/health` | users | code-present |
 | POST | `/autos/v1/search` | integration/domain-specific | pending-public |
@@ -123,4 +125,4 @@ Se extrajeron 107 declaraciones HTTP de diez archivos fuente (incluyen múltiple
 | GET | `/api/v3/clientes` | customers | code-present |
 | POST | `/api/v3/clientes` | customers | code-present |
 
-Fuente de cada declaración en ROUTE-COVERAGE.json. Los nuevos endpoints no se cuentan como operaciones originales. Siguiente: completar Booking/Autos y reservas/pagos públicos sin cambiar semántica, luego catálogo con stock y administración.
+Las ocho operaciones de Reservas/Pagos V2 tienen código candidato parcial o bloqueo explícito. Falta enriquecimiento de clientes, cambio de fechas seguro, política de conductor, stock completo, datos históricos y ejecución CI.

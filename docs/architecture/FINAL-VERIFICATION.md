@@ -51,3 +51,7 @@ Checkpoints de ChatGPT:
 - cdf849a: Auth V1 y health V1/V2.
 - 177b78a: inventario estático exacto de 107 declaraciones de diez archivos fuente, sin expandir recursos dinámicos; 24 con código candidato, 11 parciales, 1 bloqueada, 71 pendientes. 0 certificadas. Matriz de compilación aislada de 15 runtimes, lockfiles como artefactos CI. La consulta del conector GitHub solo incluye ejecuciones activadas por PR; respuesta vacía no demuestra ausencia de ejecuciones push. No hay evidencia de resultados de compilación en esta sesión.
 - Smoke de compatibilidad preparado, no ejecutado. No se tocó apps/api, main ni producción.
+
+- a93d8b7: Reservas públicas V2, creación web con identidad, fechas Ecuador y depósito validado; cambio de fechas bloqueado, enriquecimiento y datos de conductor pendientes.
+- c09cdec: pagos simulados V2 con Saga, referencias persistidas y metadatos de tarjeta reducidos. Listado admin parcial. No se realiza cobro real.
+- Kong y Compose integran los dos servicios públicos; rutas internas excluidas. Sin ejecución confirmada. Cuando una Saga supera 8 segundos, respuesta 503 con identificador de reserva para reconciliar; no se declara equivalencia total. Idempotency-Key opcional para web legado, recomendado para reintentos. No se cambió producción.

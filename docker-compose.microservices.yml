@@ -331,7 +331,7 @@ services:
 
   postgres-reservations:
     image: postgres:16-alpine
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       POSTGRES_USER: reservations
       POSTGRES_PASSWORD: reservations_dev
@@ -346,12 +346,14 @@ services:
 
   reservations-service:
     build: ./services/reservations-service
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       NODE_ENV: "development"
       PORT: "3110"
       DATABASE_URL: "postgres://reservations:reservations_dev@postgres-reservations:5432/reservations_db"
       SERVICE_NAME: "reservations-service"
+      USERS_SERVICE_URL: "http://users-service:3101"
+      BRANCHES_SERVICE_URL: "http://branches-service:3104"
       RABBITMQ_URL: "amqp://platform:platform@rabbitmq:5672/%2Fcustomers"
       RABBITMQ_ENABLED: "true"
       INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
@@ -370,7 +372,7 @@ services:
 
   postgres-payments:
     image: postgres:16-alpine
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       POSTGRES_USER: payments
       POSTGRES_PASSWORD: payments_dev
@@ -385,12 +387,13 @@ services:
 
   payments-service:
     build: ./services/payments-service
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       NODE_ENV: "development"
       PORT: "3111"
       DATABASE_URL: "postgres://payments:payments_dev@postgres-payments:5432/payments_db"
       SERVICE_NAME: "payments-service"
+      USERS_SERVICE_URL: "http://users-service:3101"
       RABBITMQ_URL: "amqp://platform:platform@rabbitmq:5672/%2Fcustomers"
       RABBITMQ_ENABLED: "true"
       INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
@@ -546,6 +549,8 @@ services:
       webhooks-service: { condition: service_healthy }
       graphql-bff: { condition: service_healthy }
       integration-esb: { condition: service_healthy }
+      reservations-service: { condition: service_healthy }
+      payments-service: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "kong", "health"]
       interval: 5s

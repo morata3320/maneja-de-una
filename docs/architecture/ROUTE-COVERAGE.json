@@ -10,7 +10,9 @@
     "partial-temporal-logistics": 2,
     "pending-lifecycle": 4,
     "partial-dynamic-resources": 6,
-    "pending-public": 60,
+    "partial-public-v2": 7,
+    "blocked-date-change": 1,
+    "pending-public": 52,
     "partial-contract": 3
   },
   "operations": [
@@ -339,7 +341,7 @@
       "path": "/api/v2/reservations",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "reservations",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {
@@ -347,7 +349,7 @@
       "path": "/api/v2/reservations/my",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "reservations",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {
@@ -355,7 +357,7 @@
       "path": "/api/v2/reservations",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "reservations",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {
@@ -363,7 +365,7 @@
       "path": "/api/v2/reservations/:id",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "reservations",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {
@@ -371,7 +373,7 @@
       "path": "/api/v2/reservations/:id",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "reservations",
-      "status": "pending-public",
+      "status": "blocked-date-change",
       "verified": false
     },
     {
@@ -379,7 +381,7 @@
       "path": "/api/v2/reservations/:id/cancel",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "reservations",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {
@@ -387,7 +389,7 @@
       "path": "/api/v2/payments/simulate",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "payments",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {
@@ -395,7 +397,7 @@
       "path": "/api/v2/payments",
       "source": "apps/api/src/v2/v2.controller.ts",
       "owner": "payments",
-      "status": "pending-public",
+      "status": "partial-public-v2",
       "verified": false
     },
     {

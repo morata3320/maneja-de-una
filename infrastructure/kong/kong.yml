@@ -84,6 +84,23 @@ services:
         paths: ["~^/soap/inventory$"]
         methods: ["GET", "POST", "OPTIONS"]
         strip_path: false
+  - name: reservations-service
+    url: http://reservations-service:3110
+    routes:
+      - name: reservations-v2
+        paths: ["~^/api/v2/reservations(?:/|$)"]
+        strip_path: false
+      - name: payments-command-v2
+        paths: ["~^/api/v2/payments/simulate$"]
+        methods: ["POST", "OPTIONS"]
+        strip_path: false
+  - name: payments-service
+    url: http://payments-service:3111
+    routes:
+      - name: payments-ledger-v2
+        paths: ["~^/api/v2/payments$"]
+        methods: ["GET", "OPTIONS"]
+        strip_path: false
 plugins:
   - name: rate-limiting
     config: { minute: 180, policy: local }
