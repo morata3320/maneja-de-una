@@ -45,7 +45,7 @@ export class JwtTokenVerifier extends TokenVerifier {
       this.key = createRemoteJWKSet(url);
       this.issuer = process.env.AUTH_ISSUER;
       this.audience = process.env.AUTH_AUDIENCE;
-      this.algorithms = ['RS256'];
+      this.algorithms = ['RS256', 'ES256'];
     }
   }
   async verify(token: string): Promise<Principal> {

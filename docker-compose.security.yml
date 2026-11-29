@@ -1,0 +1,91 @@
+# Local TLS exercise. Generate disposable certificates before starting.
+services:
+  kong:
+    environment:
+      KONG_PROXY_LISTEN: "0.0.0.0:8000, 0.0.0.0:8443 ssl"
+      KONG_SSL_CERT: /certs/server.crt
+      KONG_SSL_CERT_KEY: /certs/server.key
+      KONG_SSL_PROTOCOLS: "TLSv1.2 TLSv1.3"
+    ports: ["127.0.0.1:8443:8443"]
+    volumes:
+      - ./infrastructure/security/local-certs/kong:/certs:ro
+  availability-service:
+    environment:
+      GRPC_TLS: "true"
+      GRPC_CA_FILE: /certs/ca.crt
+      GRPC_CERT_FILE: /certs/server.crt
+      GRPC_KEY_FILE: /certs/server.key
+    volumes:
+      - ./infrastructure/security/local-certs/availability:/certs:ro
+  integration-esb:
+    environment:
+      GRPC_TLS: "true"
+      GRPC_CA_FILE: /certs/ca.crt
+      GRPC_CERT_FILE: /certs/client.crt
+      GRPC_KEY_FILE: /certs/client.key
+    volumes:
+      - ./infrastructure/security/local-certs/esb:/certs:ro
+  rabbitmq:
+    volumes:
+      - ./infrastructure/security/rabbitmq-tls.conf:/etc/rabbitmq/conf.d/90-maneja-tls.conf:ro
+      - ./infrastructure/security/local-certs/rabbitmq:/certs:ro
+  customers-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  suppliers-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  branches-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  catalog-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  listings-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  search-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  reservations-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  payments-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  notifications-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
+  webhooks-service:
+    environment:
+      RABBITMQ_URL: "amqps://platform:platform@rabbitmq:5671/%2Fcustomers"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./infrastructure/security/local-certs/ca.crt:/certs/ca.crt:ro
