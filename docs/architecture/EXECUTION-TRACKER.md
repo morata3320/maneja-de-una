@@ -18,8 +18,8 @@ Rama: migration-distributed-foundation. No modificar producción ni main.
 | Notifications | Runtime, inbox de ciclo de vida, worker de check-in, contrato Booking V1/V3 y ACK | Integrar entrega real con evento/orden y validar cliente, migrar datos, probar ACK externo |
 | Webhooks | Runtime, rutas V1, scope OAuth2, inbox, suscripciones, HMAC, SSRF, entrega/retries | Equivalencia ProblemDetails, backfill, replay y prueba CI |
 | Kong/RabbitMQ | Perfil parcial de integración (13 servicios, 9 detrás de Kong) | Ejecutar CI, colas de negocio, permisos, rutas restantes |
-| GraphQL/gRPC/SOAP/ESB | Pendiente | Implementación real |
+| GraphQL/gRPC/SOAP/ESB | GraphQL BFF de lectura, gRPC CheckInterval, ESB SOAP 1.1/WSDL/XSD y adaptación JSON, Compose/Kong | CI, integración de frontend y operaciones adicionales según contratos; no confirma stock comercial |
 | Observabilidad/seguridad/interoperabilidad | Pendiente parcial | Completar requisitos y pruebas |
 | Backfill/reconciliación | Pendiente | Datos productivos intactos |
 
-Siguiente tarea: GraphQL BFF, gRPC de disponibilidad y SOAP/ESB; continuar equivalencia de rutas públicas y recuperación DLQ. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.
+Siguiente tarea: observabilidad distribuida (OpenTelemetry, Jaeger, Prometheus, Grafana, logs), seguridad RS256/TLS y formatos JSON-LD/HAL; continuar equivalencia de rutas públicas y recuperación DLQ. Verificar CI de los 13 runtimes. No exponer Saga o pagos internos por Kong. Search comercial no certifica stock ni reemplaza /autos/v1/search. No publicar rutas internas de inventario por Kong. CI preparada, ejecución aún sin evidencia verificada. Los lockfiles de paquetes con dependencias añadidas deberán regenerarse y verificarse antes de uso de npm ci.

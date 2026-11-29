@@ -70,6 +70,20 @@ services:
       - name: autos-webhooks-v1
         paths: ["~^/autos/v1/webhooks(?:/|$)"]
         strip_path: false
+  - name: graphql-bff
+    url: http://graphql-bff:3121
+    routes:
+      - name: frontend-graphql
+        paths: ["~^/graphql$"]
+        methods: ["POST", "OPTIONS"]
+        strip_path: false
+  - name: integration-esb
+    url: http://integration-esb:3120
+    routes:
+      - name: inventory-soap-v1
+        paths: ["~^/soap/inventory$"]
+        methods: ["GET", "POST", "OPTIONS"]
+        strip_path: false
 plugins:
   - name: rate-limiting
     config: { minute: 180, policy: local }
@@ -79,7 +93,7 @@ plugins:
     config:
       origins: ["http://localhost:5173"]
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
-      headers: ["Authorization", "Content-Type", "X-API-Key", "X-Correlation-Id", "Idempotency-Key", "traceparent"]
+      headers: ["Authorization", "Content-Type", "X-API-Key", "X-Correlation-Id", "Idempotency-Key", "traceparent", "SOAPAction"]
       exposed_headers: ["X-Correlation-Id"]
       credentials: false
       max_age: 3600

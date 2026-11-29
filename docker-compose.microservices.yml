@@ -226,7 +226,7 @@ services:
 
   postgres-availability:
     image: postgres:16-alpine
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       POSTGRES_USER: availability
       POSTGRES_PASSWORD: availability_dev
@@ -241,7 +241,7 @@ services:
 
   availability-service:
     build: ./services/availability-service
-    profiles: [full]
+    profiles: [gateway, full]
     environment:
       NODE_ENV: development
       PORT: 3108
@@ -480,6 +480,48 @@ services:
       timeout: 4s
       retries: 24
 
+  integration-esb:
+    build: ./services/integration-esb
+    profiles: [gateway, full]
+    environment:
+      NODE_ENV: "development"
+      PORT: "3120"
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
+      AVAILABILITY_GRPC_TARGET: "availability-service:50051"
+      USERS_SERVICE_URL: "http://users-service:3101"
+    depends_on:
+      availability-service: { condition: service_healthy }
+      users-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3120/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  graphql-bff:
+    build: ./services/graphql-bff
+    profiles: [gateway, full]
+    environment:
+      NODE_ENV: "development"
+      PORT: "3121"
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
+      CATALOG_SERVICE_URL: "http://catalog-service:3106"
+      SEARCH_SERVICE_URL: "http://search-service:3109"
+      USERS_SERVICE_URL: "http://users-service:3101"
+      FAVORITES_SERVICE_URL: "http://favorites-service:3105"
+      ESB_SERVICE_URL: "http://integration-esb:3120"
+    depends_on:
+      integration-esb: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      search-service: { condition: service_healthy }
+      users-service: { condition: service_healthy }
+      favorites-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3121/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
   kong:
     image: kong:3.8
     profiles: [gateway, full]
@@ -501,6 +543,13 @@ services:
       listings-service: { condition: service_healthy }
       search-service: { condition: service_healthy }
       webhooks-service: { condition: service_healthy }
+      graphql-bff: { condition: service_healthy }
+      integration-esb: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
 
 volumes:
   customers-postgres:

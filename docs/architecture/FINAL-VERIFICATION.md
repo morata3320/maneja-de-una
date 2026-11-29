@@ -30,3 +30,8 @@ Checkpoints de ChatGPT:
 - Pruebas de ACK mediante transporte simulado y webhook local firmadas preparadas; no verificadas. No se contactó Booking ni se cambió producción. Falta conectar la entrega real al check-in y certificar compatibilidad del API de webhooks.
 
 - 28e91c2: 13 runtimes en Compose, 9 servicios con rutas Kong. Se añadió comprobación de persistencia de eventos en Notifications; configuración y pruebas pendientes de ejecutar.
+
+- b850706: servidor gRPC de Disponibilidad con consulta real a inventory_blocks, contrato Protobuf y autenticación interna.
+- 6bd3b5f: ESB independiente, SOAP 1.1 con WSDL/XSD, parser XML estricto sin DTD, traducción a gRPC.
+- 3b1e98d: GraphQL BFF de lectura (catálogo, búsqueda, perfil, favoritos e intervalos), límites de consulta y autenticación de operaciones privadas.
+- Dos componentes de integración añadidos a Compose y Kong, sin bases de datos ni dependencia de apps/api. Prueba cruzada preparada; CI no verificada. CheckInterval informa bloqueo persistido, no stock comercial garantizado. mTLS requiere certificados configurados en producción; fixtures locales no son configuración productiva.

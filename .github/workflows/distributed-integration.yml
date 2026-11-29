@@ -15,6 +15,15 @@ jobs:
         with:
           node-version: '24'
       - uses: docker/setup-buildx-action@v3
+      - run: |
+          cmp contracts/grpc/inventory.v1.proto services/availability-service/contracts/inventory.v1.proto
+          cmp contracts/grpc/inventory.v1.proto services/integration-esb/contracts/inventory.v1.proto
+          cmp contracts/soap/inventory.v1.wsdl services/integration-esb/contracts/inventory.v1.wsdl
+          cmp contracts/soap/inventory.v1.xsd services/integration-esb/contracts/inventory.v1.xsd
+          cmp contracts/graphql/schema.graphql services/graphql-bff/contracts/schema.graphql
+          node --check services/integration-esb/src/server.mjs
+          node --check services/integration-esb/src/soap.mjs
+          node --check services/graphql-bff/src/server.mjs
       - run: docker compose -f docker-compose.microservices.yml --profile full config --quiet
       - run: docker compose -f docker-compose.microservices.yml --profile full up --build --wait --wait-timeout 180
       - run: node tests/distributed/domain-smoke.mjs
@@ -22,6 +31,7 @@ jobs:
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T reservations-service node --input-type=module - < tests/distributed/saga-smoke.mjs
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T notifications-service node --input-type=module - < tests/distributed/notifications-smoke.mjs
       - run: docker compose -f docker-compose.microservices.yml --profile full exec -T webhooks-service node --input-type=module - < tests/distributed/webhooks-smoke.mjs
+      - run: node tests/distributed/protocols-smoke.mjs
       - if: always()
         run: docker compose -f docker-compose.microservices.yml --profile full logs --no-color
       - if: always()

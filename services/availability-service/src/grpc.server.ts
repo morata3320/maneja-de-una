@@ -20,7 +20,7 @@ function authenticated(call:ServerUnaryCall<Input,Result>){
 }
 export async function startGrpc(service:AvailabilityService){
  const definition=loadPackageDefinition(loadSync(resolve('contracts/inventory.v1.proto'),{keepCase:true,defaults:true}));
- const root=definition.maneja as {inventory:{v1:{InventoryService:ServiceClientConstructor}}};
+ const root=definition.maneja as unknown as {inventory:{v1:{InventoryService:ServiceClientConstructor}}};
  const server=new Server({'grpc.max_receive_message_length':16384,'grpc.max_send_message_length':16384});
  server.addService(root.inventory.v1.InventoryService.service,{
   checkInterval:(call:ServerUnaryCall<Input,Result>,callback:sendUnaryData<Result>)=>{
