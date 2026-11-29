@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, NotFoundException, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Injectable, NotFoundException, Post, ServiceUnavailableException } from '@nestjs/common';
 import { IsDateString, IsOptional, IsUUID } from 'class-validator';
 import { DataSource } from 'typeorm';
 
@@ -22,6 +22,10 @@ export class Database {
 @Injectable()
 export class AvailabilityService {
   constructor(private readonly database:Database){}
+  async ready(){
+    try { await (await this.database.get()).query('SELECT 1'); return {status:'ready'}; }
+    catch { throw new ServiceUnavailableException('Database unavailable'); }
+  }
   async reserve(range:ReserveRange){
     const start=date(range.starts_at),end=date(range.ends_at);
     if(start>=end)throw new BadRequestException('Período inválido.');
@@ -89,6 +93,7 @@ export class AvailabilityService {
 export class AvailabilityController{
   constructor(private readonly service:AvailabilityService){}
   @Get('health') health(){return {status:'ok'};}
+  @Get('ready') ready(){return this.service.ready();}
   @Post('reserve') reserve(@Body() range:ReserveRange){return this.service.reserve(range);}
   @Post('deliver') deliver(@Body() input:DeliverBlock){return this.service.deliver(input);}
   @Post('release') release(@Body() input:ReleaseBlock){return this.service.release(input);}

@@ -18,6 +18,7 @@ jobs:
       - run: docker compose -f docker-compose.microservices.yml --profile full config --quiet
       - run: docker compose -f docker-compose.microservices.yml --profile full up --build --wait --wait-timeout 180
       - run: node tests/distributed/domain-smoke.mjs
+      - run: docker compose -f docker-compose.microservices.yml --profile full exec -T availability-service node --input-type=module - < tests/distributed/availability-smoke.mjs
       - if: always()
         run: docker compose -f docker-compose.microservices.yml --profile full logs --no-color
       - if: always()

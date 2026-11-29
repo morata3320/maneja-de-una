@@ -1,18 +1,18 @@
-# Verificación final de migración — estado incremental
+# Verificación incremental (no certificación final)
 
-**No es una certificación final.** Actualizado 2026-11-28.
+- Rama remota: migration-distributed-foundation. Base subida: ec9aa673.
+- 10/13 dominios contienen código, con niveles de implementación distintos. Search, Notifications y Webhooks aún no existen como runtimes.
+- Perfil de integración parcial: Customers, Users, Suppliers, Branches, Favorites, Catalog y Availability; los primeros seis tienen rutas Kong. No equivale a una arquitectura final.
+- Se prepararon pruebas HTTP, PostgreSQL, RabbitMQ (consumidor de prueba), autorización, favoritos, concurrencia, entrega y cooldown en GitHub Actions.
+- No hay resultado confirmado de esas pruebas ni nueva compilación local. Docker local sigue bloqueado según informes previos; el entorno de este chat no puede clonar por red.
+- No se migraron datos productivos, ni se cambiaron Azure, Render, Booking o main.
+- Cobertura de las 107 operaciones, propiedad/migración de 29 tablas, consumidores reales, Saga, GraphQL, gRPC, SOAP/ESB, observabilidad y seguridad final: pendientes.
+- Los eventos de Suppliers, Customers y Branches tienen outbox y relay; confirmación del broker no demuestra consumo de negocio. La gestión de mensajes sin ruta, reconexión, DLQ y permisos por servicio requiere verificación y mejoras.
+- Los valores de acceso en Compose son exclusivamente fixtures de integración local, no secretos productivos. El perfil full actual es parcial.
 
-| Indicador | Evidencia actual |
-|---|---|
-| Servicios reales extraídos | 3/13: `customers-service`, `users-service`, `suppliers-service` |
-| Runtimes integrados ejecutados | 0; Docker Desktop no inició en esta estación |
-| Endpoints migrados de 107 | 9 rutas operativas preparadas: Clientes GET/POST, Auth register/login/me y Suppliers list/get/create/update; aún no cortadas desde producción |
-| Tablas migradas de 29 | 0 tablas productivas; esquema aislado `customers` preparado |
-| Eventos reales implementados | `client.upserted.v1` con outbox y publisher confirm; no publicado contra broker local aún |
-| Consumidores de negocio reales | 0; no se confunde la futura prueba con consumidor de negocio |
-| Pruebas ejecutadas | customers build/lint + 2 unitarias PASS; users build/lint PASS; suppliers build/lint PASS |
-| Pruebas pendientes | users/suppliers unitarias e integración; Docker Compose, Postgres/RabbitMQ/Kong, outbox Suppliers, backfill, consumidores, equivalencia y 10 servicios |
-| Checkpoint | `153640f` |
-| Dependencia final del monolito | Sí: 105 operaciones permanecen en `apps/api` |
-
-El socket `npipe://./pipe/dockerDesktopLinuxEngine` devuelve acceso denegado y Docker Desktop no mantiene proceso activo tras el intento de inicio. No se eliminaron volúmenes ni se realizaron cambios en Azure, Render o Booking.
+Checkpoints de ChatGPT:
+- 2f09b330: compatibilidad de Favorites.
+- e824c857: Branches CRUD V2 y eventos, guardias administrativos.
+- 0f3b1db8: compatibilidad de autenticación y readiness.
+- 346dd9f2: seis dominios en Kong y Compose, smoke test.
+- aee02871: reglas de disponibilidad y entrega.
