@@ -1,4 +1,27 @@
-import {Body,Controller,Get,Headers,Post,UnauthorizedException} from '@nestjs/common';import {IsEmail,IsString,MinLength} from 'class-validator';import {UsersService} from './users.service.js';
-class RegisterDto{@IsString() first_name!:string;@IsString() last_name!:string;@IsEmail() email!:string;@IsString() @MinLength(8) password!:string;@IsString() cedula!:string;@IsString() phone!:string;}
-class LoginDto{@IsEmail() email!:string;@IsString() password!:string;}
-@Controller('api/v2/auth') export class UsersController{constructor(private readonly users:UsersService){}@Post('register') register(@Body() b:RegisterDto){return this.users.register(b);}@Post('login') login(@Body()b:LoginDto){return this.users.login(b);}@Get('me') me(@Headers('authorization')a?:string){if(!a?.startsWith('Bearer '))throw new UnauthorizedException();return this.users.me(a.slice(7));}}
+import { Body, Controller, Get, Headers, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
+import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { UsersService } from './users.service.js';
+import { IsEcuadorianCedula, Lowercase, Trim } from './validation.js';
+
+const namePattern = /^[\p{L}][\p{L} .'-]*$/u;
+class LoginDto {
+  @Lowercase() @IsEmail() @MaxLength(254) email!: string;
+  @IsString() @Length(8,72) password!: string;
+}
+class RegisterDto extends LoginDto {
+  @Trim() @Length(2,50) @Matches(namePattern) firstName!: string;
+  @Trim() @Length(2,50) @Matches(namePattern) lastName!: string;
+  @Matches(/^\d{10}$/) @IsEcuadorianCedula() cedula!: string;
+  @Trim() @Matches(/^\+?\d{7,15}$/) phone!: string;
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/) declare password: string;
+}
+@Controller('api/v2/auth')
+export class UsersController {
+  constructor(private readonly users: UsersService) {}
+  @Post('register') register(@Body() b: RegisterDto) { return this.users.register(b); }
+  @Post('login') @HttpCode(200) login(@Body() b: LoginDto) { return this.users.login(b); }
+  @Get('me') me(@Headers('authorization') a?: string) {
+    if (!a || !/^Bearer [^\s]+$/i.test(a)) throw new UnauthorizedException();
+    return this.users.me(a.slice(7));
+  }
+}
