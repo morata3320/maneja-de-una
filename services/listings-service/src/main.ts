@@ -1,1 +1,1 @@
-import'reflect-metadata';import{NestFactory}from'@nestjs/core';import{ListingsModule}from'./module.js';const a=await NestFactory.create(ListingsModule);await a.listen(Number(process.env.PORT??3106),'0.0.0.0');
+import'reflect-metadata';import{NestFactory}from'@nestjs/core';import{ListingsModule}from'./module.js';const a=await NestFactory.create(ListingsModule);a.enableShutdownHooks();await a.listen(Number(process.env.PORT??3107),'0.0.0.0');

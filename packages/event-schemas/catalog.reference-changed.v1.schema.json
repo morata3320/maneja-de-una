@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "catalog.reference-changed.v1",
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "producer",
+    "schema_version",
+    "data"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "const": "catalog.reference-changed.v1"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "catalog-service"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "causation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "enum": [
+            "brands",
+            "vehicle-models",
+            "categories"
+          ]
+        },
+        "record": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "resource",
+        "record"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

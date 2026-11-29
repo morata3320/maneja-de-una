@@ -1,0 +1,1 @@
+import {Module} from '@nestjs/common';import {Database} from './db.js';import {HealthController} from './health.controller.js';import {SearchController} from './controller.js';import {ProjectionConsumer} from './projection.consumer.js';@Module({controllers:[HealthController,SearchController],providers:[Database,ProjectionConsumer]})export class SearchModule{}

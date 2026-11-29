@@ -1,1 +1,11 @@
-import{Body,Controller,Get,Patch,Post,Param}from'@nestjs/common';import{ListingsService}from'./service.js';@Controller('api/v2/listings')export class ListingsController{constructor(private s:ListingsService){}@Get()list(){return this.s.list()}@Post()create(@Body()b:{vehicle_id:string;published_price:number}){return this.s.create(b.vehicle_id,b.published_price)}@Patch(':id/visibility')visibility(@Param('id')id:string,@Body()b:{visible:boolean}){return this.s.visibility(id,b.visible)}}
+import { Body, Controller, Get, Headers, Patch, Post, Param, ParseUUIDPipe, UseGuards } from '@nestjs/common';
+import { ListingsService } from './service.js';
+import { AdminGuard } from './admin.guard.js';
+@Controller('api/v2/listings')
+export class ListingsController {
+ constructor(private readonly s:ListingsService){}
+ @Get() list(){return this.s.list();}
+ @Post() @UseGuards(AdminGuard) create(@Body() b:{vehicle_id:string;published_price:number},@Headers('x-correlation-id') c?:string){return this.s.create(b?.vehicle_id,b?.published_price,c);}
+ @Patch(':id') @UseGuards(AdminGuard) update(@Param('id',ParseUUIDPipe) id:string,@Body() b:{visible?:boolean;published_price?:number},@Headers('x-correlation-id') c?:string){return this.s.update(id,b,c);}
+ @Patch(':id/visibility') @UseGuards(AdminGuard) visibility(@Param('id',ParseUUIDPipe) id:string,@Body() b:{visible:boolean},@Headers('x-correlation-id') c?:string){return this.s.update(id,{visible:b?.visible},c);}
+}
