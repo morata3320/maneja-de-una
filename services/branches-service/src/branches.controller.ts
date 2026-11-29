@@ -1,1 +1,26 @@
-import{Body,Controller,Get,Param,ParseIntPipe,Post}from'@nestjs/common';import{IsNumber,IsOptional,IsString,IsUUID,Max,Min,MinLength}from'class-validator';import{BranchesService}from'./branches.service.js';class Location{@IsString()@MinLength(2)name!:string;@IsString()city!:string;@IsString()province!:string}class Depot{@IsNumber()supplier_id!:number;@IsUUID()location_id!:string;@IsString()name!:string;@IsOptional()@IsString()airport?:string}class Score{@IsNumber()@Min(0)@Max(10)score!:number}@Controller('api/v2')export class BranchesController{constructor(private readonly s:BranchesService){}@Get('locations')locations(){return this.s.locations()}@Post('locations')location(@Body()b:Location){return this.s.createLocation(b)}@Get('depots')depots(){return this.s.depots()}@Post('depots')depot(@Body()b:Depot){return this.s.createDepot(b)}@Post('depots/:id/score')score(@Param('id',ParseIntPipe)id:number,@Body()b:Score){return this.s.score(id,b.score)}}
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { BranchesService } from './branches.service.js';
+import { AdminGuard } from './admin.guard.js';
+
+@Controller('api/v2')
+export class BranchesController {
+  constructor(private readonly s: BranchesService) {}
+
+  @Get(':resource')
+  list(@Param('resource') r: string, @Query() q: Record<string, unknown>) { return this.s.list(r,q); }
+  @Get(':resource/:id')
+  get(@Param('resource') r: string, @Param('id') id: string) { return this.s.get(r,id); }
+  @Post(':resource')
+  @UseGuards(AdminGuard)
+  create(@Param('resource') r: string, @Body() b: Record<string, unknown>, @Headers('x-correlation-id') c?: string) { return this.s.write(r,b,undefined,c); }
+  @Put(':resource/:id')
+  @UseGuards(AdminGuard)
+  put(@Param('resource') r: string, @Param('id') id: string, @Body() b: Record<string, unknown>, @Headers('x-correlation-id') c?: string) { return this.s.write(r,b,id,c); }
+  @Patch(':resource/:id')
+  @UseGuards(AdminGuard)
+  patch(@Param('resource') r: string, @Param('id') id: string, @Body() b: Record<string, unknown>, @Headers('x-correlation-id') c?: string) { return this.s.write(r,b,id,c); }
+  @Delete(':resource/:id')
+  @UseGuards(AdminGuard)
+  @HttpCode(204)
+  remove(@Param('resource') r: string, @Param('id') id: string, @Headers('x-correlation-id') c?: string) { return this.s.remove(r,id,c); }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "branch.changed.v1",
+  "type": "object",
+  "required": [
+    "resource",
+    "operation",
+    "record"
+  ],
+  "properties": {
+    "resource": {
+      "enum": [
+        "locations",
+        "depots",
+        "depot-scores"
+      ]
+    },
+    "operation": {
+      "enum": [
+        "created",
+        "updated",
+        "deleted"
+      ]
+    },
+    "record": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}
