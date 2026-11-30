@@ -104,6 +104,7 @@ services:
     build: ./services/suppliers-service
     profiles: [gateway, full]
     environment:
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
       PAGINATION_SECRET: "${AUTOS_PAGINATION_SECRET:-local-integration-pagination-fixture-only}"
       NODE_ENV: "development"
       PORT: "3103"
@@ -140,6 +141,7 @@ services:
     build: ./services/branches-service
     profiles: [gateway, full]
     environment:
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
       PAGINATION_SECRET: "${AUTOS_PAGINATION_SECRET:-local-integration-pagination-fixture-only}"
       NODE_ENV: "development"
       PORT: "3104"
@@ -210,6 +212,7 @@ services:
     build: ./services/catalog-service
     profiles: [gateway, full]
     environment:
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
       PAGINATION_SECRET: "${AUTOS_PAGINATION_SECRET:-local-integration-pagination-fixture-only}"
       NODE_ENV: "development"
       PORT: "3106"
@@ -316,6 +319,16 @@ services:
     build: ./services/search-service
     profiles: [gateway, full]
     environment:
+      INTERNAL_SERVICE_KEY: "integration-only-internal-service-key-change-before-production"
+      PAGINATION_SECRET: "${AUTOS_PAGINATION_SECRET:-local-integration-pagination-fixture-only}"
+      AUTH_MODE: "local"
+      AUTH_ISSUER: "urn:autos:local"
+      AUTH_AUDIENCE: "autos-api"
+      AUTOS_LOCAL_JWT_SECRET: "integration-only-autos-jwt-secret-change-before-production"
+      BRANCHES_SERVICE_URL: "http://branches-service:3104"
+      SUPPLIERS_SERVICE_URL: "http://suppliers-service:3103"
+      CATALOG_SERVICE_URL: "http://catalog-service:3106"
+      AVAILABILITY_SERVICE_URL: "http://availability-service:3108"
       NODE_ENV: "development"
       PORT: "3109"
       DATABASE_URL: "postgres://search:search_dev@postgres-search:5432/search_db"

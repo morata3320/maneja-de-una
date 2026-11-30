@@ -64,6 +64,10 @@ services:
         paths: ["~^/api/v2/search/listings$"]
         methods: ["GET", "OPTIONS"]
         strip_path: false
+      - name: autos-search-hold-v1
+        paths: ["~^/autos/v1/search$", "~^/autos/v1/orders/hold$"]
+        methods: ["POST", "OPTIONS"]
+        strip_path: false
   - name: webhooks-service
     url: http://webhooks-service:3113
     routes:
