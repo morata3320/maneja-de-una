@@ -41,6 +41,14 @@ export class AvailabilityService {
       )) OR EXISTS(SELECT 1 FROM inventory_holds WHERE vehicle_id=$1 AND consumed_by IS NULL AND expires_at>now() AND starts_at<$3 AND ends_at>$2) AS blocked`,[input.vehicle_id,start,end]);
     return {blocked:row.blocked,checked_at:new Date().toISOString()};
   }
+  async free(input:{vehicle_ids:string[];starts_at:string;ends_at:string}){
+    if(!input||!Array.isArray(input.vehicle_ids)||input.vehicle_ids.length>10000||input.vehicle_ids.some(x=>typeof x!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x))||typeof input.starts_at!=='string'||typeof input.ends_at!=='string')throw new BadRequestException('Invalid interval');
+    const start=date(input.starts_at),end=date(input.ends_at);if(start>=end)throw new BadRequestException('Período inválido');
+    const rows=await(await this.database.get()).query<Array<{vehicle_id:string}>>(`SELECT DISTINCT v.vehicle_id FROM unnest($1::uuid[]) v(vehicle_id)
+      WHERE NOT EXISTS(SELECT 1 FROM inventory_blocks b WHERE b.vehicle_id=v.vehicle_id AND ((b.released_at IS NULL AND b.starts_at<$3 AND (b.ends_at>$2 OR (b.delivered_at IS NOT NULL AND b.returned_at IS NULL))) OR (b.cooldown_ends_at IS NOT NULL AND b.returned_at<$3 AND b.cooldown_ends_at>$2)))
+      AND NOT EXISTS(SELECT 1 FROM inventory_holds h WHERE h.vehicle_id=v.vehicle_id AND h.consumed_by IS NULL AND h.expires_at>now() AND h.starts_at<$3 AND h.ends_at>$2) ORDER BY v.vehicle_id`,[input.vehicle_ids,start,end]);
+    return {vehicle_ids:rows.map(x=>x.vehicle_id)};
+  }
   async hold(input:HoldRange){
     const start=date(input.starts_at),end=date(input.ends_at);
     if(start>=end||start<new Date())throw new BadRequestException('Período inválido.');
@@ -135,6 +143,7 @@ export class AvailabilityController{
   constructor(private readonly service:AvailabilityService){}
   @Get('health') health(){return {status:'ok'};}
   @Get('ready') ready(){return this.service.ready();}
+  @Post('free') @UseGuards(InternalGuard) free(@Body() input:{vehicle_ids:string[];starts_at:string;ends_at:string}){return this.service.free(input);}
   @Post('hold') @UseGuards(InternalGuard) hold(@Body() input:HoldRange){return this.service.hold(input);}
   @Post('reserve') @UseGuards(InternalGuard) reserve(@Body() range:ReserveRange){return this.service.reserve(range);}
   @Post('deliver') @UseGuards(InternalGuard) deliver(@Body() input:DeliverBlock){return this.service.deliver(input);}
