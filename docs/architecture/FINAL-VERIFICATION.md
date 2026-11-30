@@ -61,3 +61,7 @@ Checkpoints de ChatGPT:
 - b633496: cinco consultas Autos V1 recuperadas en servicios propietarios; paginación HMAC ligada a afiliado y filtros. Contrato OpenAPI canónico intacto. Validación manual parcial; no certificada.
 - c6a1415: holds internos con expiración y conversión atómica bajo el bloqueo de Availability; el check de intervalos considera holds. No publicar hold V1 hasta validar search_token en Search. Las pruebas preparadas no se han ejecutado.
 - Kong/Compose y smoke de consultas/holds añadidos. PAGINATION_SECRET de desarrollo debe sustituirse por secreto de despliegue. No se tocó producción.
+
+- b4ed57d: consultas internas de sucursales, proveedores, catálogo y disponibilidad por lote; no acceso SQL entre dominios.
+- 19cbc55: search y hold V1 con contexto persistido, token opaco, Bearer y scope autos:book; sin validación completa OpenAPI ni mantenimiento/stock integral.
+- aec1c78: rutas Kong/Compose y precio/currency en hold persistidos. Solo USD; precio se reconsulta al crear hold. No se habilita preview/create. Smoke de búsqueda/hold añadido, no ejecutado. Sin cambios en main ni producción.

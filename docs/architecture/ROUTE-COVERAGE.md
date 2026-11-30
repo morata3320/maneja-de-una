@@ -12,7 +12,8 @@
 | partial-dynamic-resources | 6 |
 | partial-public-v2 | 7 |
 | blocked-date-change | 1 |
-| pending-public | 47 |
+| partial-search-hold | 2 |
+| pending-public | 45 |
 | partial-contract | 3 |
 
 | Método | Ruta original | Propietario previsto | Estado estático |
@@ -67,13 +68,13 @@
 | GET | `/api/v2/payments` | payments | partial-public-v2 |
 | GET | `/api/v2/admin/dashboard` | domain-specific | pending-admin |
 | GET | `/api/v2/health` | users | code-present |
-| POST | `/autos/v1/search` | integration/domain-specific | pending-public |
+| POST | `/autos/v1/search` | search | partial-search-hold |
 | POST | `/autos/v1/depots` | branches | code-present |
 | POST | `/autos/v1/depots/reviews/scores` | branches | code-present |
 | POST | `/autos/v1/details` | catalog | code-present |
 | POST | `/autos/v1/suppliers` | suppliers | code-present |
 | POST | `/autos/v1/constants` | catalog | code-present |
-| POST | `/autos/v1/orders/hold` | integration/domain-specific | pending-public |
+| POST | `/autos/v1/orders/hold` | availability (via search) | partial-search-hold |
 | POST | `/autos/v1/orders/preview` | integration/domain-specific | pending-public |
 | POST | `/autos/v1/orders/create` | integration/domain-specific | pending-public |
 | POST | `/autos/v1/orders/:orderId/modify` | integration/domain-specific | pending-public |
@@ -125,4 +126,4 @@
 | GET | `/api/v3/clientes` | customers | code-present |
 | POST | `/api/v3/clientes` | customers | code-present |
 
-Cinco consultas V1 recuperadas en dominios propietarios. Hold interno no se cuenta como operación pública hasta migrar search_token y preview. Reservas/Pagos V2 siguen parciales. Sin certificación CI.
+Autos V1 search/hold parcial: composición HTTP entre propietarios, contexto persistido, OAuth2 scope, disponibilidad y precio en hold. Solo USD; falta mantenimiento/stock integral, validación contractual completa, preview y create. El token es una capacidad opaca de búsqueda pública; no autentica afiliado ni propietario hasta la operación hold. No se certifica disponibilidad comercial ni CI.

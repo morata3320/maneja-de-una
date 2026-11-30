@@ -12,7 +12,8 @@
     "partial-dynamic-resources": 6,
     "partial-public-v2": 7,
     "blocked-date-change": 1,
-    "pending-public": 47,
+    "partial-search-hold": 2,
+    "pending-public": 45,
     "partial-contract": 3
   },
   "operations": [
@@ -420,8 +421,8 @@
       "method": "POST",
       "path": "/autos/v1/search",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "search",
+      "status": "partial-search-hold",
       "verified": false
     },
     {
@@ -468,8 +469,8 @@
       "method": "POST",
       "path": "/autos/v1/orders/hold",
       "source": "apps/api/src/integrations/autos/autos.controller.ts",
-      "owner": "integration/domain-specific",
-      "status": "pending-public",
+      "owner": "availability (via search)",
+      "status": "partial-search-hold",
       "verified": false
     },
     {

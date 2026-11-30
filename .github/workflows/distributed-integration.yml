@@ -37,6 +37,7 @@ jobs:
       - run: node tests/distributed/compatibility-smoke.mjs
       - run: node tests/distributed/public-reservation-smoke.mjs
       - run: node tests/distributed/autos-reference-smoke.mjs
+      - run: node tests/distributed/autos-search-hold-smoke.mjs
       - if: always()
         run: docker compose -f docker-compose.microservices.yml --profile full logs --no-color
       - if: always()
