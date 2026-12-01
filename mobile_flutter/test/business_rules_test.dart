@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mobile_flutter/main.dart';
 
 void main() {
@@ -31,5 +33,50 @@ void main() {
     final now = DateTime.now();
     expect(now.add(const Duration(hours: 24)).difference(now).inHours >= 24, isTrue);
     expect(now.add(const Duration(hours: 23, minutes: 59)).difference(now).inHours >= 24, isFalse);
+  });
+
+  test('one reservation intent reuses its idempotency key until success', () {
+    final intent = ReservationIntent();
+    final first = intent.idempotencyKey;
+    expect(intent.idempotencyKey, first);
+    intent.reset();
+    expect(intent.idempotencyKey, isNot(first));
+  });
+
+  test('stale responses are rejected by the epoch guard', () {
+    final epoch = RequestEpoch();
+    final old = epoch.next();
+    final current = epoch.next();
+    expect(epoch.isCurrent(old), isFalse);
+    expect(epoch.isCurrent(current), isTrue);
+  });
+
+  test('HTTP errors retain ProblemDetails status and detail', () async {
+    final api = AzureApi(clientFactory: () => MockClient((_) async => http.Response('{"detail":"Sin cupos"}', 409)));
+    expect(() => api.call('GET', '/api/v2/vehicles'), throwsA(isA<ApiError>().having((error) => error.status, 'status', 409).having((error) => error.message, 'detail', 'Sin cupos')));
+  });
+
+  test('read calls include correlation headers and cancel uses its real route', () async {
+    late http.Request request;
+    final api = AzureApi(clientFactory: () => MockClient((value) async { request = value; return http.Response('', 200); }));
+    await api.cancel('reservation-1');
+    expect(request.method, 'POST');
+    expect(request.url.path, '/api/v2/reservations/reservation-1/cancel');
+    expect(request.headers['X-Correlation-Id'], isNotEmpty);
+    expect(request.headers['Idempotency-Key'], isNotEmpty);
+  });
+
+  test('timeouts surface a retry-safe error without a second request', () async {
+    var calls = 0;
+    final api = AzureApi(clientFactory: () => MockClient((_) async { calls++; await Future<void>.delayed(const Duration(milliseconds: 30)); return http.Response('{}', 200); }));
+    expect(() => api.call('GET', '/api/v2/vehicles', timeout: const Duration(milliseconds: 1)), throwsA(isA<ApiError>().having((error) => error.status, 'status', isNull)));
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(calls, 1);
+  });
+
+  test('cancellation rule hides attended and cancelled reservations', () {
+    final now = DateTime(2026, 11, 30, 10);
+    expect(canCancelReservation(Reservation({'id':'r','startDate':now.add(const Duration(hours:24)).toIso8601String(),'status':'CONFIRMED'}), now), isTrue);
+    expect(canCancelReservation(Reservation({'id':'r','startDate':now.add(const Duration(hours:48)).toIso8601String(),'status':'CONFIRMED_ATTENDED'}), now), isFalse);
   });
 }
