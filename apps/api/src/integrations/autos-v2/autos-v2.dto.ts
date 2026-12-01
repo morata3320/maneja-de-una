@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -15,12 +15,27 @@ import {
 } from 'class-validator';
 
 export class SearchAutosV2Dto {
-  @IsString() pickup_location!: string;
+  // Booking V3 may search the whole fleet.  Location remains a supported V2
+  // filter, but is deliberately not a prerequisite for an availability check.
+  @IsOptional() @IsString() pickup_location?: string;
   @IsOptional() @IsString() dropoff_location?: string;
-  @IsDateString() pickup_date!: string;
-  @Matches(/^([01]\d|2[0-3]):(?:00|30)$/) pickup_time!: string;
-  @IsDateString() dropoff_date!: string;
-  @Matches(/^([01]\d|2[0-3]):(?:00|30)$/) dropoff_time!: string;
+  @Transform(({ value, obj }) => value ?? obj.fecha_inicio)
+  @IsDateString()
+  pickup_date!: string;
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):(?:00|30)$/)
+  pickup_time?: string;
+  @Transform(({ value, obj }) => value ?? obj.fecha_fin)
+  @IsDateString()
+  dropoff_date!: string;
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):(?:00|30)$/)
+  dropoff_time?: string;
+  // Aliases are retained as explicit DTO properties so whitelist validation
+  // accepts the documented Booking names while the transforms above normalize
+  // the internal fields.
+  @IsOptional() @IsDateString() fecha_inicio?: string;
+  @IsOptional() @IsDateString() fecha_fin?: string;
   @IsOptional()
   @Type(() => Number)
   @IsInt()

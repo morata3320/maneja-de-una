@@ -149,8 +149,18 @@ ORDER BY created_at,id LIMIT $1`,
 
   async search(body: SearchAutosV2Dto) {
     await this.releaseCooldowns();
-    const start = this.dateTime(body.pickup_date, body.pickup_time);
-    const end = this.dateTime(body.dropoff_date, body.dropoff_time);
+    const pickupDate = body.pickup_date ?? body.fecha_inicio;
+    const dropoffDate = body.dropoff_date ?? body.fecha_fin;
+    if (!pickupDate || !dropoffDate)
+      throw new ConflictException('Fecha de recogida y devolución requeridas.');
+    const start = this.dateTime(
+      pickupDate,
+      body.pickup_time ?? '10:00',
+    );
+    const end = this.dateTime(
+      dropoffDate,
+      body.dropoff_time ?? '10:00',
+    );
     if (start < new Date())
       throw new ConflictException('No se permiten búsquedas retroactivas.');
     if (start >= end)
@@ -253,7 +263,12 @@ ORDER BY created_at,id LIMIT $1`,
 
   async orders(actor: Actor) {
     const rows = await this.db.query<Array<Record<string, unknown>>>(
-      `SELECT * FROM orders WHERE ($1 OR owner_id=$2) ORDER BY created_at DESC LIMIT 200`,
+      `SELECT o.*,n.status AS booking_checkin_status,
+              n.acknowledged_at AS booking_acknowledged_at,
+              n.response_payload AS booking_ack_payload
+         FROM orders o
+         LEFT JOIN booking_checkin_notifications n ON n.order_id=o.id
+        WHERE ($1 OR o.owner_id=$2) ORDER BY o.created_at DESC LIMIT 200`,
       [actor.role === 'ADMIN' || actor.role === 'INTEGRATION', actor.id],
     );
     return rows.map((row) => this.orderView(row));
@@ -261,7 +276,12 @@ ORDER BY created_at,id LIMIT $1`,
 
   async order(id: string, actor: Actor) {
     const [row] = await this.db.query<Array<Record<string, unknown>>>(
-      `SELECT * FROM orders WHERE (id::text=$1 OR locator=$1) AND ($2 OR owner_id=$3)`,
+      `SELECT o.*,n.status AS booking_checkin_status,
+              n.acknowledged_at AS booking_acknowledged_at,
+              n.response_payload AS booking_ack_payload
+         FROM orders o
+         LEFT JOIN booking_checkin_notifications n ON n.order_id=o.id
+        WHERE (o.id::text=$1 OR o.locator=$1) AND ($2 OR o.owner_id=$3)`,
       [id, actor.role === 'ADMIN' || actor.role === 'INTEGRATION', actor.id],
     );
     if (!row) throw new NotFoundException('Reserva no encontrada.');
@@ -928,10 +948,11 @@ WHERE v.active AND ($1::text IS NULL OR v.id::text=$1)
  AND ($2='ALL' OR upper(c.name)=upper($2))
  AND ($3='ALL' OR upper(v.transmission)=upper($3) OR ($3='AUTOMATICO' AND upper(v.transmission)='AUTOMATIC'))
  AND ($4::text IS NULL OR lower(l.city)=lower($4) OR lower(l.name)=lower($4))
- AND v.operational_status NOT IN ('ENTREGADO','EN_MANTENIMIENTO')
+ AND ($5::timestamptz IS NULL OR v.operational_status NOT IN ('ENTREGADO','EN_MANTENIMIENTO'))
+ AND ($5::timestamptz IS NULL OR v.mileage<v.next_maintenance_km)
  AND ($5::timestamptz IS NOT NULL OR v.operational_status<>'EN_LIMPIEZA')
  AND ($5::timestamptz IS NULL OR NOT EXISTS(
-   SELECT 1 FROM orders o WHERE o.vehicle_id=v.id AND o.starts_at<$6 AND (
+   SELECT 1 FROM orders o WHERE o.vehicle_id=v.id AND o.starts_at<=$6 AND (
      (o.status='PENDING' AND o.ends_at>$5)
      OR (o.status='CONFIRMED' AND (
        GREATEST(o.ends_at,COALESCE(o.returned_at,o.ends_at))>$5
@@ -955,7 +976,9 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
 
   private card(row: VehicleView, days = 1, surcharge = 1) {
     const daily = Number(row.price_per_day);
-    const state = row.current_reservation
+    const state = row.mileage >= row.next_maintenance_km
+      ? 'EN_MANTENIMIENTO'
+      : row.current_reservation
       ? ['DISPONIBLE', 'RESERVADO'].includes(row.operational_status)
         ? 'RESERVADO'
         : row.operational_status
@@ -1021,6 +1044,18 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
       dropoff_date: dropoff?.date,
       dropoff_time: dropoff?.time,
       disponible_desde: availableFrom?.toISOString(),
+      digital_checkin_at: row.digital_checkin_at ?? null,
+      delivered_at: row.delivered_at ?? null,
+      returned_at: row.returned_at ?? null,
+      booking_checkin: {
+        status: row.booking_checkin_status ?? null,
+        acknowledged_at: row.booking_acknowledged_at ?? null,
+        acknowledged:
+          row.booking_checkin_status === 'ACKNOWLEDGED' &&
+          Boolean(row.booking_acknowledged_at),
+        voucher: (row.booking_ack_payload as Record<string, unknown> | null)
+          ?.voucher ?? null,
+      },
       refund: row.refund_reference
         ? { id: row.refund_reference, status: 'MOCK_PROCESSED' }
         : undefined,
@@ -1065,7 +1100,10 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
     start: Date,
     end: Date,
   ) {
-    if (['ENTREGADO', 'EN_MANTENIMIENTO'].includes(vehicle.operational_status))
+    if (
+      ['ENTREGADO', 'EN_MANTENIMIENTO'].includes(vehicle.operational_status) ||
+      vehicle.mileage >= vehicle.next_maintenance_km
+    )
       throw new ConflictException('Vehículo no disponible operativamente.');
     const [cooldown] = await m.query<Array<{ ends_at: Date }>>(
       'SELECT ends_at FROM vehicle_cooldowns WHERE vehicle_id=$1 AND completed_at IS NULL AND ends_at>$2 AND starts_at<$3',
@@ -1076,7 +1114,7 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
         `VEHICLE_IN_CLEANING_COOLDOWN hasta ${cooldown.ends_at.toISOString()}.`,
       );
     const [conflict] = await m.query<Array<{ id: string }>>(
-      `SELECT id FROM orders WHERE vehicle_id=$1 AND starts_at<$3 AND (
+      `SELECT id FROM orders WHERE vehicle_id=$1 AND starts_at<=$3 AND (
          (status='PENDING' AND ends_at>$2)
          OR (status='CONFIRMED' AND (
            GREATEST(ends_at,COALESCE(returned_at,ends_at))>$2

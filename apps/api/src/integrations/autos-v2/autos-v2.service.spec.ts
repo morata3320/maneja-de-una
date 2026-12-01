@@ -76,7 +76,7 @@ describe('AutosV2Service reservation schedule', () => {
     expect(sql).toContain(
       'GREATEST(o.ends_at,COALESCE(o.returned_at,o.ends_at))>$5',
     );
-    expect(sql).toContain('o.starts_at<$6');
+    expect(sql).toContain('o.starts_at<=$6');
     expect(sql).toContain('vc.starts_at<$6 AND vc.ends_at>$5');
     expect(sql).toContain(
       "$5::timestamptz IS NOT NULL OR v.operational_status<>'EN_LIMPIEZA'",
@@ -197,6 +197,81 @@ describe('AutosV2Service reservation schedule', () => {
         driver_age: 30,
       }),
     ).rejects.toThrow('No se permiten búsquedas retroactivas.');
+  });
+
+  it('accepts Booking date aliases without a location and applies default hours', async () => {
+    const query = jest.fn().mockResolvedValue([]);
+    const manager = { query: jest.fn().mockResolvedValue([]) };
+    const db = {
+      transaction: jest.fn(
+        async (callback: (value: typeof manager) => Promise<unknown>) =>
+          callback(manager),
+      ),
+      query,
+    } as unknown as DataSource;
+    const service = new AutosV2Service(
+      db,
+      {} as InventoryStockOutboxService,
+      {} as BookingClientsService,
+      {} as BookingCheckinService,
+    );
+
+    await service.search({
+      fecha_inicio: '2042-10-01',
+      fecha_fin: '2042-10-04',
+      driver_age: 30,
+    });
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query.mock.calls[0]?.[1]).toEqual([
+      null,
+      'ALL',
+      'ALL',
+      null,
+      new Date('2042-10-01T15:00:00.000Z'),
+      new Date('2042-10-04T15:00:00.000Z'),
+      100,
+    ]);
+  });
+
+  it('rejects a maintenance-due physical vehicle inside the create transaction', async () => {
+    const service = new AutosV2Service(
+      {} as DataSource,
+      {} as InventoryStockOutboxService,
+      {} as BookingClientsService,
+      {} as BookingCheckinService,
+    );
+    const ensureAvailable = (
+      service as unknown as {
+        ensureAvailable: (
+          m: { query: jest.Mock },
+          vehicle: {
+            id: string;
+            operational_status: string;
+            mileage: number;
+            next_maintenance_km: number;
+          },
+          start: Date,
+          end: Date,
+        ) => Promise<void>;
+      }
+    ).ensureAvailable.bind(service);
+    const manager = { query: jest.fn() };
+
+    await expect(
+      ensureAvailable(
+        manager,
+        {
+          id: 'vehicle-maintenance',
+          operational_status: 'DISPONIBLE',
+          mileage: 10000,
+          next_maintenance_km: 10000,
+        },
+        new Date('2042-10-01T15:00:00.000Z'),
+        new Date('2042-10-02T15:00:00.000Z'),
+      ),
+    ).rejects.toThrow('Vehículo no disponible operativamente.');
+    expect(manager.query).not.toHaveBeenCalled();
   });
 });
 
