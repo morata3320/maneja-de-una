@@ -1,0 +1,9 @@
+.dart_tool/
+.packages
+build/
+android/.gradle/
+android/app/build/
+ios/.symlinks/
+*.apk
+*.aab
+.env
