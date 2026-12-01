@@ -1,5 +1,8 @@
 import type { DataSource } from 'typeorm';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { AutosV2Service } from './autos-v2.service';
+import { SearchAutosV2Dto } from './autos-v2.dto';
 import type { InventoryStockOutboxService } from '../inventory/inventory-stock-outbox.service';
 import type { BookingClientsService } from '../booking/booking-clients.service';
 import type { BookingCheckinService } from '../booking/booking-checkin.service';
@@ -220,6 +223,18 @@ describe('AutosV2Service reservation schedule', () => {
       new Date('2042-10-04T15:00:00.000Z'),
       100,
     ]);
+  });
+
+  it('validates aliases before the controller reaches the search service', async () => {
+    const errors = await validate(
+      plainToInstance(SearchAutosV2Dto, {
+        fecha_inicio: '2042-10-01',
+        fecha_fin: '2042-10-04',
+        driver_age: 30,
+      }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors).toHaveLength(0);
   });
 
   it('rejects a maintenance-due physical vehicle inside the create transaction', async () => {
