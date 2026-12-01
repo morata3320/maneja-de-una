@@ -102,7 +102,20 @@ export class AutosV3Service {
   }
 
   private v3Order(order: Record<string, unknown>) {
-    const status = order.status === 'CONFIRMED' ? 'RESERVADO' : order.status;
+    const bookingCheckin = order.booking_checkin as
+      | { acknowledged?: boolean }
+      | undefined;
+    const status = order.returned_at
+      ? 'RETURNED'
+      : order.delivered_at
+        ? bookingCheckin?.acknowledged
+          ? 'CONFIRMADO_ASISTIDO'
+          : 'ENTREGADO'
+        : order.digital_checkin_at
+          ? 'CHECKIN_DIGITAL'
+          : order.status === 'CONFIRMED'
+            ? 'RESERVADO'
+            : order.status;
     return {
       ...order,
       status,
