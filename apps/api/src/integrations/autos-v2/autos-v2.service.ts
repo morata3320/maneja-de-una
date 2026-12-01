@@ -153,14 +153,8 @@ ORDER BY created_at,id LIMIT $1`,
     const dropoffDate = body.dropoff_date ?? body.fecha_fin;
     if (!pickupDate || !dropoffDate)
       throw new ConflictException('Fecha de recogida y devolución requeridas.');
-    const start = this.dateTime(
-      pickupDate,
-      body.pickup_time ?? '10:00',
-    );
-    const end = this.dateTime(
-      dropoffDate,
-      body.dropoff_time ?? '10:00',
-    );
+    const start = this.dateTime(pickupDate, body.pickup_time ?? '10:00');
+    const end = this.dateTime(dropoffDate, body.dropoff_time ?? '10:00');
     if (start < new Date())
       throw new ConflictException('No se permiten búsquedas retroactivas.');
     if (start >= end)
@@ -422,7 +416,8 @@ VALUES($1,'autos-v2:create',$2,$3,201,$4)`,
         'UPDATE orders SET digital_checkin_at=COALESCE(digital_checkin_at,now()),updated_at=now() WHERE id=$1 RETURNING *',
         [order.id],
       );
-      const [updated] = this.mutationRows<Record<string, unknown>>(updateResult);
+      const [updated] =
+        this.mutationRows<Record<string, unknown>>(updateResult);
       await m.query(
         "UPDATE vehicles SET operational_status='LISTO_PARA_ENTREGAR',updated_at=now() WHERE id=$1 AND operational_status IN ('DISPONIBLE','RESERVADO')",
         [order.vehicle_id],
@@ -499,10 +494,7 @@ VALUES($1,'autos-v2:create',$2,$3,201,$4)`,
          FROM vehicles v WHERE v.id=$1 FOR UPDATE`,
         [order.vehicle_id, order.id],
       );
-      if (
-        vehicle.active_delivery ||
-        vehicle.operational_status === 'ENTREGADO'
-      )
+      if (vehicle.active_delivery || vehicle.operational_status === 'ENTREGADO')
         throw new ConflictException(
           'El vehículo ya tiene una entrega activa sin devolución.',
         );
@@ -514,7 +506,8 @@ VALUES($1,'autos-v2:create',$2,$3,201,$4)`,
         'UPDATE orders SET delivered_at=now(),initial_mileage=$2,delivery_agent=$3,updated_at=now() WHERE id=$1 RETURNING *',
         [order.id, body.km_salida, adminId],
       );
-      const [updated] = this.mutationRows<Record<string, unknown>>(updateResult);
+      const [updated] =
+        this.mutationRows<Record<string, unknown>>(updateResult);
       await m.query(
         "UPDATE vehicles SET mileage=$2,operational_status='ENTREGADO',updated_at=now() WHERE id=$1",
         [order.vehicle_id, body.km_salida],
@@ -749,8 +742,7 @@ AND status IN ('PENDING','CONFIRMED') AND starts_at<$4 AND ends_at>$3 LIMIT 1`,
           operationalStatus,
         ) ||
         Boolean(activeCooldown);
-      const availableUnits =
-        operationallyBlocked || overlappingOrder ? 0 : 1;
+      const availableUnits = operationallyBlocked || overlappingOrder ? 0 : 1;
       const newState = activeCooldown
         ? 'EN_LIMPIEZA'
         : overlappingOrder
@@ -795,8 +787,7 @@ AND status IN ('PENDING','CONFIRMED') AND starts_at<$4 AND ends_at>$3 LIMIT 1`,
       refund: {
         refund_id: refundId,
         amount: Number(order.total_amount),
-        currency:
-          typeof order.currency === 'string' ? order.currency : 'USD',
+        currency: typeof order.currency === 'string' ? order.currency : 'USD',
         percentage: 100,
         status: 'PROCESSED',
         message:
@@ -938,8 +929,9 @@ WHERE o.vehicle_id=$1 AND o.delivered_at IS NOT NULL AND o.returned_at IS NULL O
 SELECT v.*,b.name brand,vm.name model,c.name category,
  EXISTS(SELECT 1 FROM orders current_order
    WHERE current_order.vehicle_id=v.id
-     AND current_order.status IN ('PENDING','CONFIRMED')
-     AND current_order.starts_at<=now() AND current_order.ends_at>now()
+     AND current_order.status='CONFIRMED'
+     AND current_order.starts_at<=now()
+     AND (current_order.returned_at IS NULL OR current_order.returned_at>now())
  ) current_reservation
 FROM vehicles v
 JOIN brands b ON b.id=v.brand_id JOIN vehicle_models vm ON vm.id=v.model_id
@@ -954,10 +946,7 @@ WHERE v.active AND ($1::text IS NULL OR v.id::text=$1)
  AND ($5::timestamptz IS NULL OR NOT EXISTS(
    SELECT 1 FROM orders o WHERE o.vehicle_id=v.id AND o.starts_at<=$6 AND (
      (o.status='PENDING' AND o.ends_at>$5)
-     OR (o.status='CONFIRMED' AND (
-       GREATEST(o.ends_at,COALESCE(o.returned_at,o.ends_at))>$5
-       OR (o.delivered_at IS NOT NULL AND o.returned_at IS NULL)
-     ))
+     OR (o.status='CONFIRMED' AND (o.returned_at IS NULL OR o.returned_at>$5))
    )
  ))
  AND ($5::timestamptz IS NULL OR NOT EXISTS(SELECT 1 FROM vehicle_cooldowns vc WHERE vc.vehicle_id=v.id AND vc.starts_at<$6 AND vc.ends_at>$5))
@@ -976,15 +965,16 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
 
   private card(row: VehicleView, days = 1, surcharge = 1) {
     const daily = Number(row.price_per_day);
-    const state = row.mileage >= row.next_maintenance_km
-      ? 'EN_MANTENIMIENTO'
-      : row.current_reservation
-      ? ['DISPONIBLE', 'RESERVADO'].includes(row.operational_status)
-        ? 'RESERVADO'
-        : row.operational_status
-      : row.operational_status === 'RESERVADO'
-        ? 'DISPONIBLE'
-        : row.operational_status;
+    const state =
+      row.mileage >= row.next_maintenance_km
+        ? 'EN_MANTENIMIENTO'
+        : row.current_reservation
+          ? ['DISPONIBLE', 'RESERVADO'].includes(row.operational_status)
+            ? 'RESERVADO'
+            : row.operational_status
+          : row.operational_status === 'RESERVADO'
+            ? 'DISPONIBLE'
+            : row.operational_status;
     return {
       vehicle_id: row.id,
       auto_id: row.id,
@@ -1053,8 +1043,9 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
         acknowledged:
           row.booking_checkin_status === 'ACKNOWLEDGED' &&
           Boolean(row.booking_acknowledged_at),
-        voucher: (row.booking_ack_payload as Record<string, unknown> | null)
-          ?.voucher ?? null,
+        voucher:
+          (row.booking_ack_payload as Record<string, unknown> | null)
+            ?.voucher ?? null,
       },
       refund: row.refund_reference
         ? { id: row.refund_reference, status: 'MOCK_PROCESSED' }
@@ -1116,10 +1107,7 @@ ORDER BY v.price_per_day,v.id LIMIT $7`,
     const [conflict] = await m.query<Array<{ id: string }>>(
       `SELECT id FROM orders WHERE vehicle_id=$1 AND starts_at<=$3 AND (
          (status='PENDING' AND ends_at>$2)
-         OR (status='CONFIRMED' AND (
-           GREATEST(ends_at,COALESCE(returned_at,ends_at))>$2
-           OR (delivered_at IS NOT NULL AND returned_at IS NULL)
-         ))
+         OR (status='CONFIRMED' AND (returned_at IS NULL OR returned_at>$2))
        ) LIMIT 1`,
       [vehicle.id, start, end],
     );

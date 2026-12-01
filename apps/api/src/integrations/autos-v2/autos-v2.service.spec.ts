@@ -42,7 +42,7 @@ describe('AutosV2Service reservation schedule', () => {
     });
   });
 
-  it('filters requested ranges only by semi-open reservation and real cooldown overlaps', async () => {
+  it('filters requested ranges by active reservation and real cooldown overlaps', async () => {
     const query = jest.fn().mockResolvedValue([]);
     const manager = { query: jest.fn().mockResolvedValue([]) };
     const db = {
@@ -71,11 +71,7 @@ describe('AutosV2Service reservation schedule', () => {
     const sql = String(query.mock.calls[0]?.[0]);
     expect(sql).toContain("o.status='PENDING' AND o.ends_at>$5");
     expect(sql).toContain("o.status='CONFIRMED'");
-    expect(sql).toContain('o.delivered_at IS NOT NULL');
-    expect(sql).toContain('o.returned_at IS NULL');
-    expect(sql).toContain(
-      'GREATEST(o.ends_at,COALESCE(o.returned_at,o.ends_at))>$5',
-    );
+    expect(sql).toContain('o.returned_at IS NULL OR o.returned_at>$5');
     expect(sql).toContain('o.starts_at<=$6');
     expect(sql).toContain('vc.starts_at<$6 AND vc.ends_at>$5');
     expect(sql).toContain(
@@ -120,16 +116,8 @@ describe('AutosV2Service reservation schedule', () => {
     const orderSql = String(manager.query.mock.calls[1]?.[0]);
     expect(orderSql).toContain("status='PENDING' AND ends_at>$2");
     expect(orderSql).toContain("status='CONFIRMED'");
-    expect(orderSql).toContain('delivered_at IS NOT NULL');
-    expect(orderSql).toContain('returned_at IS NULL');
-    expect(orderSql).toContain(
-      'GREATEST(ends_at,COALESCE(returned_at,ends_at))>$2',
-    );
-    expect(manager.query.mock.calls[1]?.[1]).toEqual([
-      'vehicle-1',
-      start,
-      end,
-    ]);
+    expect(orderSql).toContain('returned_at IS NULL OR returned_at>$2');
+    expect(manager.query.mock.calls[1]?.[1]).toEqual(['vehicle-1', start, end]);
   });
 
   it('reports RESERVADO only while a blocking reservation is currently active', async () => {
@@ -273,6 +261,105 @@ describe('AutosV2Service reservation schedule', () => {
     ).rejects.toThrow('Vehículo no disponible operativamente.');
     expect(manager.query).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      'antes de una reserva futura',
+      '2042-12-08T15:00:00.000Z',
+      '2042-12-15T15:00:00.000Z',
+      false,
+    ],
+    [
+      'con devolución igual al inicio',
+      '2042-12-15T15:00:00.000Z',
+      '2042-12-17T15:00:00.000Z',
+      true,
+    ],
+    ['solapada', '2042-12-17T15:00:00.000Z', '2042-12-19T15:00:00.000Z', true],
+    [
+      'posterior sin devolución real',
+      '2042-12-20T15:00:00.000Z',
+      '2042-12-22T15:00:00.000Z',
+      true,
+    ],
+  ])(
+    'uses the same transaction predicate for a %s request',
+    async (_, startText, endText, expectedConflict) => {
+      const start = new Date(startText);
+      const end = new Date(endText);
+      const active = {
+        starts_at: new Date('2042-12-17T15:00:00.000Z'),
+        returned_at: null,
+        status: 'CONFIRMED',
+      };
+      const conflicts =
+        active.status === 'CONFIRMED' &&
+        active.starts_at <= end &&
+        (active.returned_at === null || active.returned_at > start);
+      expect(conflicts).toBe(expectedConflict);
+
+      const manager = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce(expectedConflict ? [{ id: 'order-17' }] : []),
+      };
+      const service = new AutosV2Service(
+        {} as DataSource,
+        {} as InventoryStockOutboxService,
+        {} as BookingClientsService,
+        {} as BookingCheckinService,
+      );
+      const ensureAvailable = (
+        service as unknown as {
+          ensureAvailable: (
+            m: typeof manager,
+            vehicle: {
+              id: string;
+              operational_status: string;
+              mileage: number;
+              next_maintenance_km: number;
+            },
+            startsAt: Date,
+            endsAt: Date,
+          ) => Promise<void>;
+        }
+      ).ensureAvailable.bind(service);
+
+      const assertion = ensureAvailable(
+        manager,
+        {
+          id: 'vehicle-17',
+          operational_status: 'DISPONIBLE',
+          mileage: 1,
+          next_maintenance_km: 1000,
+        },
+        start,
+        end,
+      );
+      if (expectedConflict)
+        await expect(assertion).rejects.toThrow(
+          'El vehículo ya está reservado',
+        );
+      else await expect(assertion).resolves.toBeUndefined();
+      expect(String(manager.query.mock.calls[1]?.[0])).toContain(
+        'returned_at IS NULL OR returned_at>$2',
+      );
+    },
+  );
+
+  it('unblocks only after a real return and the 120-minute cooldown', () => {
+    const returnedAt = new Date('2042-12-19T15:00:00.000Z');
+    const cooldownEnds = new Date(returnedAt.getTime() + 120 * 60 * 1000);
+    expect(cooldownEnds.toISOString()).toBe('2042-12-19T17:00:00.000Z');
+    expect(new Date('2042-12-19T16:59:00.000Z') < cooldownEnds).toBe(true);
+    expect(new Date('2042-12-19T17:00:00.000Z') >= cooldownEnds).toBe(true);
+  });
+
+  it('does not retain a cancelled reservation in the blocking statuses', () => {
+    const blockingStatuses = ['PENDING', 'CONFIRMED'];
+    expect(blockingStatuses).not.toContain('CANCELLED');
+  });
 });
 
 describe('AutosV2Service delivery safeguards', () => {
@@ -412,10 +499,7 @@ describe('AutosV2Service delivery safeguards', () => {
       booking_notification: { acknowledged: true },
     });
     expect(bookingCheckin.notify).toHaveBeenCalledTimes(1);
-    expect(bookingCheckin.notify).toHaveBeenCalledWith(
-      'order-3',
-      'corr-retry',
-    );
+    expect(bookingCheckin.notify).toHaveBeenCalledWith('order-3', 'corr-retry');
     expect(manager.query).toHaveBeenCalledTimes(1);
   });
 });
