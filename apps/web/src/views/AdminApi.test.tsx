@@ -220,7 +220,7 @@ describe('VehiclesAdmin dependent selectors', () => {
     vi.mocked(api).mockReset();
   });
 
-  it('keeps the current quantity when editing an existing vehicle', async () => {
+  it('does not expose a stock quantity control while editing an existing vehicle', async () => {
     const vehicle = {
       id: 'vehicle-existing',
       licensePlate: 'PBA-145',
@@ -239,22 +239,8 @@ describe('VehiclesAdmin dependent selectors', () => {
     await user.click(await screen.findByRole('button', { name: 'Editar' }));
 
     expect(
-      screen.getByLabelText('Cantidad de vehículos a registrar'),
-    ).toHaveProperty('value', '3');
-
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await user.click(screen.getByRole('button', { name: 'Nuevo registro' }));
-    const newQuantity = screen.getByLabelText(
-      'Cantidad de vehículos a registrar',
-    );
-    expect(newQuantity).toHaveProperty('value', '1');
-    await user.clear(newQuantity);
-    await user.type(newQuantity, '3');
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await user.click(screen.getByRole('button', { name: 'Nuevo registro' }));
-    expect(
-      screen.getByLabelText('Cantidad de vehículos a registrar'),
-    ).toHaveProperty('value', '1');
+      screen.queryByLabelText('Cantidad de vehículos a registrar'),
+    ).toBeNull();
   });
 
   it('starts a new physical vehicle at zero mileage without changing edits', async () => {
@@ -281,9 +267,7 @@ describe('VehiclesAdmin dependent selectors', () => {
     expect(vehicleRequiresMaintenance(15_000)).toBe(true);
   });
 
-  it.each([1, 3])(
-    'filters dependent selectors and submits exactly one vehicle POST with quantity=%i',
-    async (quantity) => {
+  it('filters dependent selectors and submits exactly one physical vehicle POST', async () => {
       const pages: Record<string, unknown[]> = {
         brands: [
           { id: 'brand-a', name: 'Marca A' },
@@ -399,25 +383,15 @@ describe('VehiclesAdmin dependent selectors', () => {
       await user.type(screen.getByLabelText('Maletas'), '2');
       await user.type(screen.getByLabelText('Precio por día'), '50');
       await user.type(screen.getByLabelText('Kilometraje'), '0');
-      const quantityInput = screen.getByLabelText(
-        'Cantidad de vehículos a registrar',
-      );
-      expect(quantityInput).toHaveProperty('value', '1');
-      if (quantity !== 1) {
-        await user.clear(quantityInput);
-        await user.type(quantityInput, String(quantity));
-      }
       expect(
-        screen.getByText(
-          'Cada unidad genera un vehículo independiente con su propia placa',
-        ),
-      ).toBeTruthy();
+        screen.queryByLabelText('Cantidad de vehículos a registrar'),
+      ).toBeNull();
       await user.type(
         screen.getByLabelText('Descripción'),
         'Prueba controlada',
       );
       await user.selectOptions(screen.getByLabelText('Estado'), 'AVAILABLE');
-      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+      await user.dblClick(screen.getByRole('button', { name: 'Guardar' }));
 
       expect(api).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -440,7 +414,6 @@ describe('VehiclesAdmin dependent selectors', () => {
             bagCapacity: 2,
             pricePerDay: 50,
             mileage: 0,
-            quantity,
             description: 'Prueba controlada',
             status: 'AVAILABLE',
             active: true,
@@ -455,8 +428,7 @@ describe('VehiclesAdmin dependent selectors', () => {
               request.method === 'POST' && request.url === '/vehicles',
           ),
       ).toHaveLength(1);
-    },
-  );
+  });
 
   it('creates and selects brands and models through the existing admin endpoints', async () => {
     const pages: Record<string, Array<Record<string, unknown>>> = {

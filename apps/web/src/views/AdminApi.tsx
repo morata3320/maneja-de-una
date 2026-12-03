@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -333,15 +333,6 @@ const configurations: Record<string, { columns: string[]; fields: Field[] }> = {
           "Vehículo nuevo: 0 km. Para usados ingresa el kilometraje real; el mantenimiento se requiere desde 10.000 km.",
       },
       {
-        key: "quantity",
-        label: "Cantidad de vehículos a registrar",
-        type: "number",
-        min: 0,
-        required: true,
-        placeholder: "1",
-        hint: "Cada unidad genera un vehículo independiente con su propia placa",
-      },
-      {
         key: "description",
         label: "Descripción",
         required: true,
@@ -389,8 +380,8 @@ const vehicleFieldGroups = [
   },
   {
     title: "Tarifa e inventario",
-    description: "Precio, cantidad disponible y descripción comercial.",
-    keys: ["pricePerDay", "quantity", "description"],
+    description: "Precio y descripción comercial de esta unidad física.",
+    keys: ["pricePerDay", "description"],
   },
 ] as const;
 const labels: Record<string, string> = {
@@ -623,6 +614,7 @@ function ResourceForm({
     [additionalOptions, setAdditionalOptions] = useState<Record<string, Row[]>>(
       {},
     );
+  const savingRef = useRef(false);
   useEffect(() => {
     const next: Record<string, string> = {};
     for (const field of config.fields)
@@ -630,9 +622,7 @@ function ResourceForm({
         row?.[field.key] == null
           ? field.key === "active"
             ? "true"
-            : resource === "vehicles" && field.key === "quantity" && !row
-              ? "1"
-              : resource === "vehicles" && field.key === "mileage" && !row
+            : resource === "vehicles" && field.key === "mileage" && !row
                 ? "0"
               : ""
           : String(row[field.key]);
@@ -825,6 +815,8 @@ function ResourceForm({
   };
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError("");
     const data: Row = {};
@@ -845,6 +837,7 @@ function ResourceForm({
       vehicleRequiresMaintenance(Number(data.mileage)) &&
       data.status === "AVAILABLE"
     ) {
+      savingRef.current = false;
       setSaving(false);
       setError(
         `El kilometraje alcanza el mantenimiento (${defaultNextMaintenanceKm.toLocaleString("es-EC")} km). Registra el vehículo como MAINTENANCE hasta completar el mantenimiento.`,
@@ -864,6 +857,7 @@ function ResourceForm({
         reason instanceof Error ? reason.message : "No fue posible guardar",
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -904,7 +898,6 @@ function ResourceForm({
         max={field.max}
         step={field.type === "number" ? (field.integer ? 1 : "any") : undefined}
         placeholder={field.placeholder}
-        autoComplete={field.key === "quantity" ? "off" : undefined}
         aria-describedby={helpId}
       />
     );
