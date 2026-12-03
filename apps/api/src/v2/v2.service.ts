@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { compare, hash } from 'bcrypt';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { SignJWT } from 'jose';
@@ -647,99 +647,6 @@ export class V2Service {
       },
     };
   }
-  private async adjustVehicleStock(
-    manager: EntityManager,
-    template: Row,
-    quantity: number,
-  ) {
-    const modelId = String(template.model_id),
-      templateId = String(template.id);
-    await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
-      `vehicle-stock:${modelId}`,
-    ]);
-    const [{ count }] = await manager.query<Array<{ count: string }>>(
-      'SELECT count(*) count FROM vehicles WHERE model_id=$1 AND active',
-      [modelId],
-    );
-    const current = Number(count);
-    if (current === quantity) return;
-
-    if (current > quantity) {
-      const remove = current - quantity;
-      const candidates = await manager.query<Array<{ id: string }>>(
-        `SELECT v.id FROM vehicles v
-         WHERE v.model_id=$1 AND v.active
-           AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.vehicle_id=v.id AND o.status IN ('PENDING','CONFIRMED') AND o.ends_at>now())
-           AND NOT EXISTS(SELECT 1 FROM holds h WHERE h.vehicle_id=v.id AND NOT h.consumed AND h.expires_at>now())
-         ORDER BY CASE WHEN v.id=$3 THEN 1 ELSE 0 END,v.created_at DESC
-         FOR UPDATE SKIP LOCKED LIMIT $2`,
-        [modelId, remove, templateId],
-      );
-      if (candidates.length !== remove)
-        throw new ConflictException(
-          'No se puede reducir el stock: hay unidades con reservas activas.',
-        );
-      await manager.query(
-        "UPDATE vehicles SET active=false,status='INACTIVE',updated_at=now() WHERE id=ANY($1::uuid[])",
-        [candidates.map(({ id }) => id)],
-      );
-      return;
-    }
-
-    let add = quantity - current;
-    const inactive = await manager.query<Array<{ id: string }>>(
-      `SELECT v.id FROM vehicles v
-       WHERE v.model_id=$1 AND NOT v.active
-         AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.vehicle_id=v.id AND o.status IN ('PENDING','CONFIRMED') AND o.ends_at>now())
-         AND NOT EXISTS(SELECT 1 FROM holds h WHERE h.vehicle_id=v.id AND NOT h.consumed AND h.expires_at>now())
-       ORDER BY v.updated_at DESC FOR UPDATE SKIP LOCKED LIMIT $2`,
-      [modelId, add],
-    );
-    if (inactive.length) {
-      await manager.query(
-        "UPDATE vehicles SET active=true,status='AVAILABLE',updated_at=now() WHERE id=ANY($1::uuid[])",
-        [inactive.map(({ id }) => id)],
-      );
-      add -= inactive.length;
-    }
-    for (let index = 0; index < add; index++) {
-      let licensePlate = '';
-      do {
-        licensePlate = `STK-${randomBytes(4).toString('hex').toUpperCase()}`;
-      } while (
-        (
-          await manager.query<Row[]>(
-            'SELECT id FROM vehicles WHERE license_plate=$1',
-            [licensePlate],
-          )
-        ).length
-      );
-      await manager.query(
-        `INSERT INTO vehicles(id,brand_id,model_id,category_id,location_id,supplier_id,depot_id,year,color,license_plate,transmission,fuel_type,seats,doors,bag_capacity,price_per_day,mileage,description,status,active)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'AVAILABLE',true)`,
-        [
-          randomUUID(),
-          template.brand_id,
-          template.model_id,
-          template.category_id,
-          template.location_id,
-          template.supplier_id,
-          template.depot_id,
-          template.year,
-          template.color,
-          licensePlate,
-          template.transmission,
-          template.fuel_type,
-          template.seats,
-          template.doors,
-          template.bag_capacity,
-          template.price_per_day,
-          template.mileage,
-          template.description,
-        ],
-      );
-    }
-  }
   async writeVehicle(body: VehicleDto | VehiclePatchDto, id?: string) {
     const map: Record<string, string> = {
       brandId: 'brand_id',
@@ -765,10 +672,10 @@ export class V2Service {
     const quantity = body.quantity,
       input = Object.fromEntries(Object.entries(body));
     delete input.quantity;
-    if (!id && quantity === 0) {
-      input.active = false;
-      input.status = 'INACTIVE';
-    }
+    if (quantity !== undefined && quantity !== 1)
+      throw new BadRequestException(
+        'Cada operación administrativa crea o edita exactamente una unidad física.',
+      );
     const entries = Object.entries(input).filter(([, v]) => v !== undefined),
       values = entries.map(([, v]) => v),
       cols = entries.map(([k]) => map[k]);
@@ -776,25 +683,6 @@ export class V2Service {
       const vehicleId = await this.db.transaction(async (manager) => {
         let row: Row;
         if (id) {
-          if (quantity !== undefined) {
-            const [current] = await manager.query<Array<{ model_id: string }>>(
-              'SELECT model_id FROM vehicles WHERE id::text=$1',
-              [id],
-            );
-            if (!current) throw new NotFoundException();
-            const modelLocks = [
-              current.model_id,
-              typeof input.modelId === 'string' ? input.modelId : null,
-            ]
-              .filter((value): value is string => value !== null)
-              .filter((value, index, all) => all.indexOf(value) === index)
-              .sort((a, b) => a.localeCompare(b));
-            for (const modelId of modelLocks)
-              await manager.query(
-                'SELECT pg_advisory_xact_lock(hashtext($1))',
-                [`vehicle-stock:${modelId}`],
-              );
-          }
           const [existing] = await manager.query<Row[]>(
             'SELECT * FROM vehicles WHERE id::text=$1 FOR UPDATE',
             [id],
@@ -838,8 +726,6 @@ export class V2Service {
           );
           row = created;
         }
-        if (quantity !== undefined)
-          await this.adjustVehicleStock(manager, row, quantity);
         return String(row.id);
       });
       return this.vehicle(vehicleId);

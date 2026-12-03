@@ -164,7 +164,7 @@ describe('V2Service admin catalogs and vehicles', () => {
       description: 'Vehículo de auditoría',
       status: 'AVAILABLE',
       active: true,
-      quantity: 3,
+      quantity: 1,
     };
     const existing = {
       id: '20000000-0000-4000-8000-000000000001',
@@ -187,8 +187,8 @@ describe('V2Service admin catalogs and vehicles', () => {
       description: body.description,
       status: body.status,
       active: body.active,
-      stock_total: 3,
-      stock_available: 3,
+      stock_total: 1,
+      stock_available: 1,
     };
     const manager = {
       query: jest
@@ -218,6 +218,13 @@ describe('V2Service admin catalogs and vehicles', () => {
         String(sql).startsWith('INSERT INTO vehicles'),
       ),
     ).toBe(false);
+  });
+
+  it('rejects bulk quantities before a transaction can create sibling units', async () => {
+    const service = new V2Service({} as DataSource);
+    await expect(
+      service.writeVehicle({ quantity: 3 } as VehicleDto),
+    ).rejects.toThrow('exactamente una unidad física');
   });
 });
 

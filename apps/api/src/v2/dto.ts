@@ -106,16 +106,16 @@ export class VehicleDto {
   status: string;
   @IsOptional() active?: boolean;
   @ApiPropertyOptional({
-    minimum: 0,
-    maximum: 1000,
+    minimum: 1,
+    maximum: 1,
     description:
-      'Cantidad total de unidades físicas activas para el mismo modelo.',
+      'Compatibilidad temporal: cada operación administrativa actúa sobre una única unidad física.',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(0)
-  @Max(1000)
+  @Min(1)
+  @Max(1)
   quantity?: number;
 }
 export class VehiclePatchDto extends PartialType(VehicleDto) {}
