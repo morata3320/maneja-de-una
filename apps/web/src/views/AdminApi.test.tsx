@@ -2,7 +2,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../services/apiClient';
-import { AdminApiCollection, ReservationsAdmin } from './AdminApi';
+import {
+  AdminApiCollection,
+  ReservationsAdmin,
+  vehicleRequiresMaintenance,
+} from './AdminApi';
 
 vi.mock('../services/apiClient', () => ({ api: vi.fn() }));
 
@@ -251,6 +255,30 @@ describe('VehiclesAdmin dependent selectors', () => {
     expect(
       screen.getByLabelText('Cantidad de vehículos a registrar'),
     ).toHaveProperty('value', '1');
+  });
+
+  it('starts a new physical vehicle at zero mileage without changing edits', async () => {
+    vi.mocked(api).mockResolvedValue({ data: [], total: 0 } as never);
+    const user = userEvent.setup();
+    render(<AdminApiCollection resource="vehicles" title="Vehículos" />);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Nuevo registro' }),
+    );
+
+    expect(screen.getByLabelText('Kilometraje')).toHaveProperty('value', '0');
+    expect(screen.getByLabelText('Kilometraje').getAttribute('placeholder')).toBe(
+      '0',
+    );
+    expect(
+      screen.getByText(/Para usados ingresa el kilometraje real/),
+    ).toBeTruthy();
+  });
+
+  it('marks mileage at the maintenance threshold as not available', () => {
+    expect(vehicleRequiresMaintenance(9_999)).toBe(false);
+    expect(vehicleRequiresMaintenance(10_000)).toBe(true);
+    expect(vehicleRequiresMaintenance(15_000)).toBe(true);
   });
 
   it.each([1, 3])(

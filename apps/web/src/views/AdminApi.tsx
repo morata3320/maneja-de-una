@@ -47,6 +47,11 @@ type CatalogCreationState = {
   brandId?: string;
 };
 const preferredVehicleModelNames = ["Corolla", "RAV4", "Hilux", "Yaris"];
+const defaultNextMaintenanceKm = 10_000;
+export const vehicleRequiresMaintenance = (
+  mileage: number,
+  nextMaintenanceKm = defaultNextMaintenanceKm,
+) => mileage >= nextMaintenanceKm;
 const autosV3Base = (
   import.meta.env.VITE_API_URL || "http://localhost:3000/api/v2"
 )
@@ -323,7 +328,9 @@ const configurations: Record<string, { columns: string[]; fields: Field[] }> = {
         type: "number",
         min: 0,
         required: true,
-        placeholder: "15000",
+        placeholder: "0",
+        hint:
+          "Vehículo nuevo: 0 km. Para usados ingresa el kilometraje real; el mantenimiento se requiere desde 10.000 km.",
       },
       {
         key: "quantity",
@@ -625,6 +632,8 @@ function ResourceForm({
             ? "true"
             : resource === "vehicles" && field.key === "quantity" && !row
               ? "1"
+              : resource === "vehicles" && field.key === "mileage" && !row
+                ? "0"
               : ""
           : String(row[field.key]);
     setValues(next);
@@ -830,6 +839,18 @@ function ResourceForm({
             ? value === "true"
             : value;
     }
+    if (
+      resource === "vehicles" &&
+      !row &&
+      vehicleRequiresMaintenance(Number(data.mileage)) &&
+      data.status === "AVAILABLE"
+    ) {
+      setSaving(false);
+      setError(
+        `El kilometraje alcanza el mantenimiento (${defaultNextMaintenanceKm.toLocaleString("es-EC")} km). Registra el vehículo como MAINTENANCE hasta completar el mantenimiento.`,
+      );
+      return;
+    }
     try {
       await api({
         method: row ? "PATCH" : "POST",
@@ -919,6 +940,12 @@ function ResourceForm({
             {field.hint}
           </small>
         )}
+        {resource === "vehicles" && field.key === "mileage" &&
+          vehicleRequiresMaintenance(Number(values.mileage)) && (
+            <small className="field-help form-error" role="alert">
+              Mantenimiento requerido: no se puede presentar como disponible.
+            </small>
+          )}
       </div>
     );
   };
