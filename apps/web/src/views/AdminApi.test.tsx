@@ -105,6 +105,38 @@ describe('ReservationsAdmin delivery check-in', () => {
     );
   });
 
+  it('verifica o registra al conductor antes de asociarlo mediante check-in digital', async () => {
+    let detailReads = 0;
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    vi.mocked(api).mockImplementation(async ({ method, url }) => {
+      if (String(url).startsWith('/reservations?'))
+        return { data: [incompleteReservation], total: 1, page: 1, limit: 10 } as never;
+      if (url === `/reservations/${incompleteReservation.id}`) {
+        detailReads += 1;
+        return (detailReads === 1
+          ? { ...incompleteReservation, customer: { firstName: 'Ana', lastName: 'Pérez', email: 'ana@example.com' } }
+          : { ...incompleteReservation, bookingClientId: 'client-1', bookingClientIdentification: '1710034065', bookingClientLicense: 'LIC-1', digitalCheckinAt: '2026-12-10T10:00:00.000Z' }) as never;
+      }
+      if (String(url).includes('/api/v3/clientes?'))
+        throw new Error('Cliente no encontrado.');
+      if (method === 'POST' && String(url).endsWith('/api/v3/clientes'))
+        return { client_id: 'client-1' } as never;
+      if (method === 'POST' && String(url).endsWith(`/autos/reservas/${incompleteReservation.id}/checkin`))
+        return { checkin_status: 'COMPLETADO' } as never;
+      throw new Error(`Solicitud inesperada: ${String(url)}`);
+    });
+    const user = userEvent.setup();
+    render(<ReservationsAdmin />);
+    await user.click(await screen.findByRole('button', { name: 'Confirmar Entrega de Llaves / Check-in' }));
+    await user.type(screen.getByLabelText('Identificación'), '1710034065');
+    await user.type(screen.getByLabelText('Teléfono'), '0991234567');
+    await user.type(screen.getByLabelText('Licencia de conducir'), 'LIC-1');
+    await user.click(screen.getByRole('button', { name: 'Verificar y asociar cliente Booking' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', url: expect.stringMatching(/\/api\/v3\/clientes$/) })));
+    expect(api).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', url: expect.stringMatching(new RegExp(`/api/v3/autos/reservas/${incompleteReservation.id}/checkin$`)) }));
+    expect(await screen.findByText('Cliente Booking registrado tras confirmación y check-in digital asociado.')).toBeTruthy();
+  });
+
   it('abre el formulario de devolución para una reserva entregada', async () => {
     const delivered = {
       ...incompleteReservation,
@@ -148,11 +180,7 @@ describe('ReservationsAdmin delivery check-in', () => {
     vi.mocked(api).mockImplementation(async ({ method, url }) => {
       if (String(url).startsWith('/reservations?'))
         return { data: [delivered], total: 1, page: 1, limit: 10 } as never;
-      if (
-        method === 'POST' &&
-        url ===
-          `https://maneja-de-una-autos-api.azurewebsites.net/api/v3/autos/orders/${delivered.id}/checkin-notification/retry`
-      )
+      if (method === 'POST' && String(url).endsWith(`/api/v3/autos/orders/${delivered.id}/checkin-notification/retry`))
         return {
           booking_notification: {
             acknowledged: true,
@@ -171,10 +199,10 @@ describe('ReservationsAdmin delivery check-in', () => {
     );
 
     await waitFor(() =>
-      expect(api).toHaveBeenCalledWith({
+      expect(api).toHaveBeenCalledWith(expect.objectContaining({
         method: 'POST',
-        url: `https://maneja-de-una-autos-api.azurewebsites.net/api/v3/autos/orders/${delivered.id}/checkin-notification/retry`,
-      }),
+        url: expect.stringMatching(new RegExp(`/api/v3/autos/orders/${delivered.id}/checkin-notification/retry$`)),
+      })),
     );
     expect(
       await screen.findByText(

@@ -17,6 +17,35 @@ type ReservationResponse = {
   currency: string;
   status: string;
 };
+export const normalizeSimulatedCardNumber = (value: string) =>
+  value
+    .replace(/\D/g, "")
+    .slice(0, 16)
+    .replace(/(.{4})/g, "$1 ")
+    .trim();
+export const isValidSimulatedPayment = (values: {
+  cardholderName: string;
+  cardNumber: string;
+  expiryMonth: string;
+  expiryYear: string;
+  cvv: string;
+}) => {
+  const digits = values.cardNumber.replace(/\s/g, "");
+  const month = Number(values.expiryMonth);
+  const year = Number(values.expiryYear);
+  const now = new Date();
+  return (
+    /^(?!\d+$)[\p{L} .'-]{2,80}$/u.test(values.cardholderName.trim()) &&
+    /^\d{16}$/.test(digits) &&
+    /^\d{2}$/.test(values.expiryMonth) &&
+    month >= 1 &&
+    month <= 12 &&
+    /^\d{4}$/.test(values.expiryYear) &&
+    (year > now.getFullYear() ||
+      (year === now.getFullYear() && month >= now.getMonth() + 1)) &&
+    /^\d{3}$/.test(values.cvv)
+  );
+};
 export function Checkout() {
   const { vehicleId } = useParams(),
     [params] = useSearchParams(),
@@ -72,6 +101,21 @@ export function Checkout() {
     [startDate, endDate],
   );
   const estimated = days * (vehicle?.pricePerDay || 0);
+  const paymentValid = isValidSimulatedPayment({
+    cardholderName,
+    cardNumber,
+    expiryMonth,
+    expiryYear,
+    cvv,
+  });
+  const useTestCard = () => {
+    setHolder("Cliente Prueba");
+    setNumber("4111 1111 1111 1111");
+    setMonth("12");
+    setYear(String(new Date().getFullYear() + 1));
+    setCvv("123");
+    setError("");
+  };
   async function reserve() {
     if (!days || !pickupDepotId) {
       setError("La devolucion debe ser posterior a la recogida.");
@@ -104,6 +148,10 @@ export function Checkout() {
   async function pay(e: React.FormEvent) {
     e.preventDefault();
     if (!reservation) return;
+    if (!paymentValid) {
+      setError("Completa los datos de pago simulado con el formato requerido.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -281,29 +329,35 @@ export function Checkout() {
                 onChange={(e) => setHolder(e.target.value)}
                 required
               />
+              <Button type="button" variant="ghost" onClick={useTestCard}>
+                Usar tarjeta de prueba
+              </Button>
               <Input
                 label="Número de tarjeta"
                 autoComplete="cc-number"
                 inputMode="numeric"
                 value={cardNumber}
                 onChange={(e) =>
-                  setNumber(
-                    e.target.value
-                      .replace(/\D/g, "")
-                      .slice(0, 19)
-                      .replace(/(.{4})/g, "$1 ")
-                      .trim(),
-                  )
+                  setNumber(normalizeSimulatedCardNumber(e.target.value))
                 }
+                maxLength={19}
+                pattern="[0-9 ]{19}"
                 required
               />
+              <small aria-live="polite">
+                {cardNumber.replace(/\s/g, "").length}/16 dígitos
+              </small>
               <div className="inline-actions">
                 <Input
                   label="Mes"
                   autoComplete="cc-exp-month"
                   inputMode="numeric"
                   value={expiryMonth}
-                  onChange={(e) => setMonth(e.target.value)}
+                  onChange={(e) =>
+                    setMonth(e.target.value.replace(/\D/g, "").slice(0, 2))
+                  }
+                  maxLength={2}
+                  pattern="(0[1-9]|1[0-2])"
                   required
                 />
                 <Input
@@ -311,7 +365,11 @@ export function Checkout() {
                   autoComplete="cc-exp-year"
                   inputMode="numeric"
                   value={expiryYear}
-                  onChange={(e) => setYear(e.target.value)}
+                  onChange={(e) =>
+                    setYear(e.target.value.replace(/\D/g, "").slice(0, 4))
+                  }
+                  maxLength={4}
+                  pattern="[0-9]{4}"
                   required
                 />
                 <Input
@@ -321,15 +379,17 @@ export function Checkout() {
                   inputMode="numeric"
                   value={cvv}
                   onChange={(e) =>
-                    setCvv(e.target.value.replace(/\D/g, "").slice(0, 4))
+                    setCvv(e.target.value.replace(/\D/g, "").slice(0, 3))
                   }
+                  maxLength={3}
+                  pattern="[0-9]{3}"
                   required
                 />
               </div>
               <p className="demo-note">
                 Pago de demostración. No se realiza ningún cargo bancario real.
               </p>
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy || !paymentValid}>
                 {busy ? "Procesando..." : "Confirmar pago simulado"}
               </Button>
             </form>

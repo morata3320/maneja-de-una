@@ -121,8 +121,8 @@ class CardNumberFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final rawDigits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final digits = rawDigits.length > 19
-        ? rawDigits.substring(0, 19)
+    final digits = rawDigits.length > 16
+        ? rawDigits.substring(0, 16)
         : rawDigits;
     final groups = <String>[];
     for (var index = 0; index < digits.length; index += 4) {
@@ -2253,9 +2253,9 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
       ? null
       : 'Ingresa el titular (2 a 80 caracteres; no solo números).';
   String? _numberError(String? value) =>
-      RegExp(r'^\d{13,19}$').hasMatch((value ?? '').replaceAll(' ', ''))
+      RegExp(r'^\d{16}$').hasMatch((value ?? '').replaceAll(' ', ''))
       ? null
-      : 'Ingresa entre 13 y 19 dígitos.';
+      : 'Ingresa exactamente 16 dígitos.';
   String? _monthError(String? value) {
     final parsed = int.tryParse(value ?? '');
     return parsed != null && parsed >= 1 && parsed <= 12
@@ -2274,9 +2274,15 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
         : 'La tarjeta de prueba está vencida.';
   }
 
-  String? _cvvError(String? value) => RegExp(r'^\d{3,4}$').hasMatch(value ?? '')
-      ? null
-      : 'CVV de 3 o 4 dígitos.';
+  String? _cvvError(String? value) =>
+      RegExp(r'^\d{3}$').hasMatch(value ?? '') ? null : 'CVV de 3 dígitos.';
+
+  bool get _isPaymentValid =>
+      _holderError(holder.text) == null &&
+      _numberError(number.text) == null &&
+      _monthError(month.text) == null &&
+      _yearError(year.text) == null &&
+      _cvvError(cvv.text) == null;
 
   Future<void> _pay() async {
     FocusScope.of(context).unfocus();
@@ -2360,6 +2366,7 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
                     textInputAction: TextInputAction.next,
                     onFieldSubmitted: (_) => numberFocus.requestFocus(),
                     validator: _holderError,
+                    onChanged: (_) => setState(() {}),
                     maxLength: 80,
                     decoration: const InputDecoration(
                       labelText: 'Titular de simulación',
@@ -2375,9 +2382,12 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
                     onFieldSubmitted: (_) => monthFocus.requestFocus(),
                     validator: _numberError,
                     inputFormatters: [CardNumberFormatter()],
-                    decoration: const InputDecoration(
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
                       labelText: 'Número de simulación',
                       hintText: '0000 0000 0000 0000',
+                      counterText:
+                          '${number.text.replaceAll(' ', '').length}/16',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -2391,6 +2401,7 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
                           textInputAction: TextInputAction.next,
                           onFieldSubmitted: (_) => yearFocus.requestFocus(),
                           validator: _monthError,
+                          onChanged: (_) => setState(() {}),
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                             LengthLimitingTextInputFormatter(2),
@@ -2407,6 +2418,7 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
                           textInputAction: TextInputAction.next,
                           onFieldSubmitted: (_) => cvvFocus.requestFocus(),
                           validator: _yearError,
+                          onChanged: (_) => setState(() {}),
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                             LengthLimitingTextInputFormatter(4),
@@ -2425,9 +2437,10 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
                     onFieldSubmitted: (_) => _pay(),
                     obscureText: true,
                     validator: _cvvError,
+                    onChanged: (_) => setState(() {}),
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(4),
+                      LengthLimitingTextInputFormatter(3),
                     ],
                     decoration: const InputDecoration(
                       labelText: 'CVV de simulación',
@@ -2443,7 +2456,7 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
                     ),
                   const SizedBox(height: 8),
                   FilledButton(
-                    onPressed: paying ? null : _pay,
+                    onPressed: paying || !_isPaymentValid ? null : _pay,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -2493,8 +2506,23 @@ class _DigitalCheckinScreenState extends State<DigitalCheckinScreen> {
   }
 
   Future<void> _submit() async {
-    if (document.text.trim().isEmpty) {
-      setState(() => error = 'Ingresa tu documento de identidad.');
+    final identity = document.text.trim();
+    final licenseNumber = license.text.trim();
+    final licenseExpiry = expiry.text.trim();
+    if (identity.length < 3 || identity.length > 64) {
+      setState(
+        () => error =
+            'Ingresa el documento real del conductor (3 a 64 caracteres).',
+      );
+      return;
+    }
+    if (licenseNumber.isNotEmpty &&
+        (licenseNumber.length < 3 || licenseNumber.length > 64)) {
+      setState(() => error = 'La licencia debe tener entre 3 y 64 caracteres.');
+      return;
+    }
+    if (licenseExpiry.isNotEmpty && DateTime.tryParse(licenseExpiry) == null) {
+      setState(() => error = 'El vencimiento debe tener formato AAAA-MM-DD.');
       return;
     }
     setState(() {
@@ -2504,9 +2532,9 @@ class _DigitalCheckinScreenState extends State<DigitalCheckinScreen> {
     try {
       final result = await context.read<AppState>().api.digitalCheckin(
         reservationId: widget.reservation.id,
-        document: document.text.trim(),
-        license: license.text,
-        licenseExpiry: expiry.text,
+        document: identity,
+        license: licenseNumber,
+        licenseExpiry: licenseExpiry,
       );
       if (mounted) Navigator.pop(context, result);
     } catch (e) {
@@ -2535,6 +2563,11 @@ class _DigitalCheckinScreenState extends State<DigitalCheckinScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'La entrega física se confirma únicamente por un administrador en la agencia.',
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Ingresa los documentos reales del conductor. El contrato de check-in solo admite documento, licencia y vencimiento; la ficha Booking se verifica por administración.',
+                  style: TextStyle(color: MduColors.muted),
                 ),
                 const SizedBox(height: 18),
                 TextField(

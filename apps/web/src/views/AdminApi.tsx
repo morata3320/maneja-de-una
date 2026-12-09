@@ -28,6 +28,11 @@ type DeliveryFormState = {
   mileage: string;
   operator: string;
   observations: string;
+  clientName: string;
+  clientEmail: string;
+  clientIdentification: string;
+  clientPhone: string;
+  resolvingClient: boolean;
 };
 type ReturnFormState = {
   row: Row;
@@ -1327,9 +1332,17 @@ export function ReservationsAdmin() {
       operator: "operador-mostrador",
       observations:
         "Vehículo entregado físicamente con contrato y licencia firmada",
+      clientName: String(row.bookingClientName ?? row.customerName ?? ""),
+      clientEmail: String(
+        row.bookingClientEmail ?? (row.customer as Row | undefined)?.email ?? "",
+      ),
+      clientIdentification: String(row.bookingClientIdentification ?? ""),
+      clientPhone: "",
+      resolvingClient: false,
     });
     try {
       const detail = await api<Row>({ url: `/reservations/${row.id}` });
+      const customer = detail.customer as Row | undefined;
       setDelivery((current) =>
         current && String(current.row.id) === String(row.id)
           ? {
@@ -1342,6 +1355,21 @@ export function ReservationsAdmin() {
                   : "La reserva no tiene un cliente Booking con identificación asociado.",
               license:
                 current.license || String(detail.bookingClientLicense ?? ""),
+              clientName:
+                current.clientName ||
+                String(
+                  detail.bookingClientName ??
+                    [customer?.firstName, customer?.lastName]
+                      .filter(Boolean)
+                      .join(" "),
+                ),
+              clientEmail:
+                current.clientEmail ||
+                String(detail.bookingClientEmail ?? customer?.email ?? ""),
+              clientIdentification:
+                current.clientIdentification ||
+                String(detail.bookingClientIdentification ?? ""),
+              clientPhone: current.clientPhone,
               mileage:
                 current.mileage ||
                 String(detail.initialMileage ?? detail.vehicleMileage ?? ""),
@@ -1363,10 +1391,127 @@ export function ReservationsAdmin() {
       );
     }
   }
+  async function resolveBookingClient() {
+    if (!delivery || delivery.loading || delivery.resolvingClient) return;
+    const name = delivery.clientName.trim();
+    const email = delivery.clientEmail.trim().toLowerCase();
+    const identification = delivery.clientIdentification.trim();
+    const phone = delivery.clientPhone.trim();
+    const license = delivery.license.trim();
+    const invalid =
+      name.length < 2 ||
+      !/^\S+@\S+\.\S+$/.test(email) ||
+      identification.length < 3 ||
+      phone.length < 7 ||
+      license.length < 3;
+    if (invalid) {
+      setDelivery((value) =>
+        value
+          ? {
+              ...value,
+              error:
+                "Verifica nombre, correo, identificación, teléfono y licencia del conductor.",
+            }
+          : value,
+      );
+      return;
+    }
+    setDelivery((value) =>
+      value ? { ...value, resolvingClient: true, error: "" } : value,
+    );
+    try {
+      let exists = false;
+      try {
+        const found = await api<Row>({
+          url: `${autosV3Base}/clientes?email=${encodeURIComponent(email)}&identificacion=${encodeURIComponent(identification)}`,
+        });
+        if (
+          String(found.email ?? "").toLowerCase() !== email ||
+          String(found.identificacion ?? "") !== identification
+        )
+          throw new Error(
+            "La coincidencia de Booking no corresponde simultáneamente al correo e identificación verificados.",
+          );
+        exists = true;
+      } catch (reason) {
+        if (
+          !(reason instanceof Error) ||
+          !/cliente no encontrado/i.test(reason.message)
+        )
+          throw reason;
+        if (
+          !confirm(
+            "No existe un cliente Booking con estos datos. ¿Confirmas registrar este conductor verificado?",
+          )
+        ) {
+          setDelivery((value) =>
+            value ? { ...value, resolvingClient: false } : value,
+          );
+          return;
+        }
+        await api({
+          method: "POST",
+          url: `${autosV3Base}/clientes`,
+          data: {
+            nombre: name,
+            email,
+            identificacion: identification,
+            telefono: phone,
+            licencia: license,
+          },
+        });
+      }
+      await api({
+        method: "POST",
+        url: `${autosV3Base}/autos/reservas/${delivery.detail.id}/checkin`,
+        data: {
+          documento_identidad: identification,
+          numero_licencia: license,
+        },
+      });
+      const detail = await api<Row>({ url: `/reservations/${delivery.detail.id}` });
+      if (!detail.bookingClientId || !detail.bookingClientIdentification)
+        throw new Error(
+          "El check-in fue procesado, pero no se confirmó la asociación del cliente Booking.",
+        );
+      setDelivery((value) =>
+        value
+          ? {
+              ...value,
+              detail,
+              resolvingClient: false,
+              error: "",
+              license: String(detail.bookingClientLicense ?? license),
+              clientIdentification: String(
+                detail.bookingClientIdentification ?? identification,
+              ),
+            }
+          : value,
+      );
+      setMessage(
+        exists
+          ? "Cliente Booking verificado y check-in digital asociado."
+          : "Cliente Booking registrado tras confirmación y check-in digital asociado.",
+      );
+    } catch (reason) {
+      setDelivery((value) =>
+        value
+          ? {
+              ...value,
+              resolvingClient: false,
+              error:
+                reason instanceof Error
+                  ? reason.message
+                  : "No fue posible verificar el cliente Booking.",
+            }
+          : value,
+      );
+    }
+  }
   async function submitDelivery() {
     if (!delivery || delivery.loading || delivery.submitting) return;
     const current = delivery.detail;
-    const identification = String(current.bookingClientIdentification ?? "");
+    const identification = delivery.clientIdentification.trim();
     const license = delivery.license.trim();
     const parsedMileage = Number(delivery.mileage);
     let validation = "";
@@ -1792,6 +1937,92 @@ export function ReservationsAdmin() {
                     automáticamente al confirmar, usando la identificación y la
                     licencia asociadas.
                   </p>
+                )}
+                {!delivery.detail.bookingClientId && (
+                  <fieldset className="stack">
+                    <legend>Verificación del conductor</legend>
+                    <p>
+                      Confirma los documentos reales del conductor antes de
+                      buscar o registrar su ficha Booking. No se asociarán
+                      coincidencias ambiguas.
+                    </p>
+                    <Input
+                      label="Nombre completo"
+                      value={delivery.clientName}
+                      onChange={(event) =>
+                        setDelivery((value) =>
+                          value
+                            ? {
+                                ...value,
+                                clientName: event.target.value,
+                                error: "",
+                              }
+                            : value,
+                        )
+                      }
+                      required
+                    />
+                    <Input
+                      label="Correo del conductor"
+                      type="email"
+                      value={delivery.clientEmail}
+                      onChange={(event) =>
+                        setDelivery((value) =>
+                          value
+                            ? {
+                                ...value,
+                                clientEmail: event.target.value,
+                                error: "",
+                              }
+                            : value,
+                        )
+                      }
+                      required
+                    />
+                    <Input
+                      label="Identificación"
+                      value={delivery.clientIdentification}
+                      onChange={(event) =>
+                        setDelivery((value) =>
+                          value
+                            ? {
+                                ...value,
+                                clientIdentification: event.target.value,
+                                error: "",
+                              }
+                            : value,
+                        )
+                      }
+                      required
+                    />
+                    <Input
+                      label="Teléfono"
+                      inputMode="tel"
+                      value={delivery.clientPhone}
+                      onChange={(event) =>
+                        setDelivery((value) =>
+                          value
+                            ? {
+                                ...value,
+                                clientPhone: event.target.value,
+                                error: "",
+                              }
+                            : value,
+                        )
+                      }
+                      required
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={delivery.resolvingClient}
+                      onClick={() => void resolveBookingClient()}
+                    >
+                      {delivery.resolvingClient
+                        ? "Verificando…"
+                        : "Verificar y asociar cliente Booking"}
+                    </Button>
+                  </fieldset>
                 )}
                 <Input
                   label="Licencia de conducir"

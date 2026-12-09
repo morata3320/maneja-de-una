@@ -91,8 +91,8 @@ void main() {
       const TextEditingValue(),
       const TextEditingValue(text: '411111111111111122222'),
     );
-    expect(formatted.text, '4111 1111 1111 1111 222');
-    expect(formatted.text.replaceAll(' ', '').length, 19);
+    expect(formatted.text, '4111 1111 1111 1111');
+    expect(formatted.text.replaceAll(' ', '').length, 16);
     expect(isValidPaymentHolder('Cliente Prueba'), isTrue);
     expect(isValidPaymentHolder('123456'), isFalse);
     expect(isValidPaymentExpiry(12, 2027, DateTime(2026, 12)), isTrue);
