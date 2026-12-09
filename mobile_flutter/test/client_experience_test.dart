@@ -50,10 +50,13 @@ void main() {
   );
 
   test('vehicle availability uses the documented V2 date query', () async {
-    late http.Request request;
+    final requests = <http.Request>[];
     final api = AzureApi(
       clientFactory: () => MockClient((value) async {
-        request = value;
+        requests.add(value);
+        if (value.url.path == '/api/v3/autos/search') {
+          return http.Response('{"data":[{"id":"vehicle-1"}]}', 200);
+        }
         return http.Response('{"id":"vehicle-1","stockAvailable":1}', 200);
       }),
     );
@@ -62,13 +65,36 @@ void main() {
       DateTime(2026, 12, 10, 10),
       DateTime(2026, 12, 12, 10),
     );
-    expect(request.method, 'GET');
-    expect(request.url.path, '/api/v2/vehicles/vehicle-1');
-    expect(request.url.queryParameters, {
+    expect(requests.first.method, 'GET');
+    expect(requests.first.url.path, '/api/v2/vehicles/vehicle-1');
+    expect(requests.first.url.queryParameters, {
       'startDate': '2026-12-10',
       'endDate': '2026-12-12',
     });
+    expect(requests.last.method, 'POST');
+    expect(requests.last.url.path, '/api/v3/autos/search');
   });
+
+  test(
+    'V3 exclusion makes an aggregate V2 unit unavailable to reserve',
+    () async {
+      final api = AzureApi(
+        clientFactory: () => MockClient((value) async {
+          if (value.url.path == '/api/v3/autos/search') {
+            return http.Response('{"data":[]}', 200);
+          }
+          return http.Response('{"id":"vehicle-1","stockAvailable":2}', 200);
+        }),
+      );
+      final availability = await api.vehicleAvailability(
+        'vehicle-1',
+        DateTime(2026, 12, 15),
+        DateTime(2026, 12, 17),
+      );
+      expect(availability.availableUnits, 0);
+      expect(availability.hasApiAvailability, isFalse);
+    },
+  );
 
   test(
     'login exposes the API role for official-client access control',

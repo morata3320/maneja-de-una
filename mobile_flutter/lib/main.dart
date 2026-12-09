@@ -75,7 +75,7 @@ class ApiError implements Exception {
 }
 
 class Vehicle {
-  Vehicle(Map<String, dynamic> json)
+  Vehicle(Map<String, dynamic> json, {int? availableUnitsOverride})
     : id =
           valueOf(json, [
             'id',
@@ -94,12 +94,14 @@ class Vehicle {
             json['tarifa'] ??
             json['price'],
       ),
-      availableUnits = decimalOf(
-        json['stockAvailable'] ??
-            json['available_units'] ??
-            json['disponibles'] ??
-            json['quantityAvailable'],
-      )?.round(),
+      availableUnits =
+          availableUnitsOverride ??
+          decimalOf(
+            json['stockAvailable'] ??
+                json['available_units'] ??
+                json['disponibles'] ??
+                json['quantityAvailable'],
+          )?.round(),
       cooldownUntil = DateTime.tryParse(
         valueOf(json, [
               'disponible_desde',
@@ -272,7 +274,27 @@ class AzureApi {
       'GET',
       '/api/v2/vehicles/${Uri.encodeComponent(vehicleId)}?$query',
     );
-    return Vehicle(Map<String, dynamic>.from(body as Map));
+    final detail = Vehicle(Map<String, dynamic>.from(body as Map));
+    // V2 reports stock aggregated by model. V3 is the deployed contract that
+    // applies holds, reservations, maintenance and cooldown per physical unit.
+    final search = recordsOf(
+      await call(
+        'POST',
+        '/api/v3/autos/search',
+        body: {
+          'pickup_date': DateFormat('yyyy-MM-dd').format(pickup),
+          'dropoff_date': DateFormat('yyyy-MM-dd').format(dropoff),
+        },
+      ),
+    );
+    final eligible = search.any(
+      (candidate) =>
+          valueOf(candidate, ['id', 'vehicle_id', 'auto_id']) == vehicleId,
+    );
+    return Vehicle(
+      Map<String, dynamic>.from(body),
+      availableUnitsOverride: eligible ? detail.availableUnits : 0,
+    );
   }
 
   Future<Reservation> reserve(
