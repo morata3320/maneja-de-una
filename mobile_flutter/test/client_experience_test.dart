@@ -86,6 +86,19 @@ void main() {
     },
   );
 
+  test('simulated payment validators constrain sensitive fields locally', () {
+    final formatted = CardNumberFormatter().formatEditUpdate(
+      const TextEditingValue(),
+      const TextEditingValue(text: '411111111111111122222'),
+    );
+    expect(formatted.text, '4111 1111 1111 1111 222');
+    expect(formatted.text.replaceAll(' ', '').length, 19);
+    expect(isValidPaymentHolder('Cliente Prueba'), isTrue);
+    expect(isValidPaymentHolder('123456'), isFalse);
+    expect(isValidPaymentExpiry(12, 2027, DateTime(2026, 12)), isTrue);
+    expect(isValidPaymentExpiry(11, 2026, DateTime(2026, 12)), isFalse);
+  });
+
   test(
     'official client cancellation remains subject to the API-facing rule',
     () {

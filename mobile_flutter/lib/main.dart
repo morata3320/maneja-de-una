@@ -3,6 +3,7 @@ import 'dart:convert';
 
 // ignore_for_file: deprecated_member_use, use_build_context_synchronously
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -98,6 +99,42 @@ bool isValidPassword(String value) =>
     value.length >= 8 &&
     utf8.encode(value).length <= 72 &&
     RegExp(r'(?=.*[a-z])(?=.*[A-Z])(?=.*\d)').hasMatch(value);
+
+bool isValidPaymentHolder(String value) =>
+    value.trim().length >= 2 &&
+    value.trim().length <= 80 &&
+    RegExp(r"^(?!\d+$)[\p{L} .'-]+$", unicode: true).hasMatch(value.trim());
+
+bool isValidPaymentExpiry(int? month, int? year, DateTime now) =>
+    month != null &&
+    year != null &&
+    month >= 1 &&
+    month <= 12 &&
+    year >= now.year &&
+    year <= now.year + 20 &&
+    (year != now.year || month >= now.month);
+
+class CardNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final rawDigits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final digits = rawDigits.length > 19
+        ? rawDigits.substring(0, 19)
+        : rawDigits;
+    final groups = <String>[];
+    for (var index = 0; index < digits.length; index += 4) {
+      groups.add(digits.substring(index, (index + 4).clamp(0, digits.length)));
+    }
+    final text = groups.join(' ');
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
 
 class PickupDepot {
   PickupDepot(Map<String, dynamic> json)
@@ -2172,13 +2209,20 @@ class SimulatedPaymentScreen extends StatefulWidget {
 }
 
 class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
+  final formKey = GlobalKey<FormState>();
   final holder = TextEditingController();
   final number = TextEditingController();
   final month = TextEditingController();
   final year = TextEditingController();
   final cvv = TextEditingController();
+  final holderFocus = FocusNode();
+  final numberFocus = FocusNode();
+  final monthFocus = FocusNode();
+  final yearFocus = FocusNode();
+  final cvvFocus = FocusNode();
   bool paying = false;
-  String? error;
+  String? submitError;
+
   @override
   void dispose() {
     holder.dispose();
@@ -2186,26 +2230,63 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
     month.dispose();
     year.dispose();
     cvv.dispose();
+    holderFocus.dispose();
+    numberFocus.dispose();
+    monthFocus.dispose();
+    yearFocus.dispose();
+    cvvFocus.dispose();
     super.dispose();
   }
 
+  void _useTestCard() {
+    setState(() {
+      holder.text = 'Cliente Prueba';
+      number.text = '4111 1111 1111 1111';
+      month.text = '12';
+      year.text = '${DateTime.now().year + 1}';
+      cvv.text = '123';
+      submitError = null;
+    });
+  }
+
+  String? _holderError(String? value) => isValidPaymentHolder(value ?? '')
+      ? null
+      : 'Ingresa el titular (2 a 80 caracteres; no solo números).';
+  String? _numberError(String? value) =>
+      RegExp(r'^\d{13,19}$').hasMatch((value ?? '').replaceAll(' ', ''))
+      ? null
+      : 'Ingresa entre 13 y 19 dígitos.';
+  String? _monthError(String? value) {
+    final parsed = int.tryParse(value ?? '');
+    return parsed != null && parsed >= 1 && parsed <= 12
+        ? null
+        : 'Mes entre 01 y 12.';
+  }
+
+  String? _yearError(String? value) {
+    if (!RegExp(r'^\d{4}$').hasMatch(value ?? '')) return 'Año de 4 dígitos.';
+    return isValidPaymentExpiry(
+          int.tryParse(month.text),
+          int.tryParse(value!),
+          DateTime.now(),
+        )
+        ? null
+        : 'La tarjeta de prueba está vencida.';
+  }
+
+  String? _cvvError(String? value) => RegExp(r'^\d{3,4}$').hasMatch(value ?? '')
+      ? null
+      : 'CVV de 3 o 4 dígitos.';
+
   Future<void> _pay() async {
+    FocusScope.of(context).unfocus();
+    if (paying || !(formKey.currentState?.validate() ?? false)) return;
     final expiryMonth = int.tryParse(month.text.trim());
     final expiryYear = int.tryParse(year.text.trim());
-    if (holder.text.trim().length < 2 ||
-        !RegExp(r'^\d{13,19}$').hasMatch(number.text.replaceAll(' ', '')) ||
-        expiryMonth == null ||
-        expiryYear == null ||
-        !RegExp(r'^\d{3,4}$').hasMatch(cvv.text.trim())) {
-      setState(
-        () => error =
-            'Completa los datos de simulación con el formato solicitado.',
-      );
-      return;
-    }
+    if (expiryMonth == null || expiryYear == null) return;
     setState(() {
       paying = true;
-      error = null;
+      submitError = null;
     });
     try {
       final result = await context.read<AppState>().api.simulatePayment(
@@ -2222,103 +2303,166 @@ class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
       );
       Navigator.pop(context, result);
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted) setState(() => submitError = '$e');
     } finally {
       if (mounted) setState(() => paying = false);
     }
   }
 
-  Widget _field(
-    String label,
-    TextEditingController controller, {
-    TextInputType? keyboardType,
-    bool secret = false,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      obscureText: secret,
-      decoration: InputDecoration(labelText: label),
-    ),
-  );
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Pago simulado')),
     body: SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Demostración académica',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'No existe procesamiento bancario real. Usa únicamente datos de simulación.',
-                ),
-                const SizedBox(height: 18),
-                if (widget.reservation.total != null)
-                  Text(
-                    'Total confirmado: US\$ ${widget.reservation.total!.toStringAsFixed(2)}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+            child: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Demostración académica',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
-                const SizedBox(height: 16),
-                _field(
-                  'Titular de simulación',
-                  holder,
-                  keyboardType: TextInputType.name,
-                ),
-                _field(
-                  'Número de simulación',
-                  number,
-                  keyboardType: TextInputType.number,
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _field(
-                        'Mes (1-12)',
-                        month,
-                        keyboardType: TextInputType.number,
+                  const SizedBox(height: 8),
+                  const Text(
+                    'No existe procesamiento bancario real. Usa únicamente datos de simulación.',
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: paying ? null : _useTestCard,
+                      icon: const Icon(Icons.science_outlined),
+                      label: const Text('Usar tarjeta de prueba'),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (widget.reservation.total != null)
+                    Text(
+                      'Total confirmado: US\$ ${widget.reservation.total!.toStringAsFixed(2)}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: holder,
+                    focusNode: holderFocus,
+                    textCapitalization: TextCapitalization.words,
+                    keyboardType: TextInputType.name,
+                    textInputAction: TextInputAction.next,
+                    onFieldSubmitted: (_) => numberFocus.requestFocus(),
+                    validator: _holderError,
+                    maxLength: 80,
+                    decoration: const InputDecoration(
+                      labelText: 'Titular de simulación',
+                      counterText: '',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: number,
+                    focusNode: numberFocus,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    onFieldSubmitted: (_) => monthFocus.requestFocus(),
+                    validator: _numberError,
+                    inputFormatters: [CardNumberFormatter()],
+                    decoration: const InputDecoration(
+                      labelText: 'Número de simulación',
+                      hintText: '0000 0000 0000 0000',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: month,
+                          focusNode: monthFocus,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => yearFocus.requestFocus(),
+                          validator: _monthError,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(2),
+                          ],
+                          decoration: const InputDecoration(labelText: 'Mes'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: year,
+                          focusNode: yearFocus,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => cvvFocus.requestFocus(),
+                          validator: _yearError,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(4),
+                          ],
+                          decoration: const InputDecoration(labelText: 'Año'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: cvv,
+                    focusNode: cvvFocus,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _pay(),
+                    obscureText: true,
+                    validator: _cvvError,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(4),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'CVV de simulación',
+                    ),
+                  ),
+                  if (submitError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        submitError!,
+                        style: const TextStyle(color: MduColors.danger),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _field(
-                        'Año',
-                        year,
-                        keyboardType: TextInputType.number,
-                      ),
-                    ),
-                  ],
-                ),
-                _field(
-                  'CVV de simulación',
-                  cvv,
-                  keyboardType: TextInputType.number,
-                  secret: true,
-                ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      error!,
-                      style: const TextStyle(color: MduColors.danger),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: paying ? null : _pay,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (paying) ...[
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Text(
+                          paying ? 'Confirmando…' : 'Confirmar pago simulado',
+                        ),
+                      ],
                     ),
                   ),
-                FilledButton(
-                  onPressed: paying ? null : _pay,
-                  child: Text(
-                    paying ? 'Confirmando…' : 'Confirmar pago simulado',
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
