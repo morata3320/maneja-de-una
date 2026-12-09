@@ -1,4 +1,187 @@
-# Maneja de Una
+# Maneja de Una — arquitectura distribuida y guía de defensa
+
+> **Rama `migration-distributed-foundation`.** Base de código para la extracción de microservicios. No sustituye todavía al backend operativo de Azure. Los 13 dominios tienen runtimes definidos, pero la migración de contratos, datos y pruebas de extremo a extremo continúa pendiente. No afirmar que todos los componentes están desplegados.
+
+- [Integración operativa y cliente Flutter](https://github.com/morata3320/maneja-de-una/tree/feature/rda2-v2-integracion)
+- [Guía de Flutter RDA3](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/README.md)
+- [Verificación incremental](docs/architecture/FINAL-VERIFICATION.md)
+- [Cobertura de rutas](docs/architecture/ROUTE-COVERAGE.md)
+- [Integración de protocolos](docs/architecture/PROTOCOL-INTEGRATION.md)
+
+## 1. Mapa general de arquitectura
+
+```mermaid
+flowchart TD
+ U["Consumidor REST"] --> K["Kong: API Gateway"]
+ G["Consumidor GraphQL"] --> K
+ S["Consumidor SOAP"] --> K
+ K -->|REST| C["Servicios de negocio expuestos"]
+ K -->|/graphql| B["GraphQL BFF: lectura y agregación"]
+ K -->|/soap/inventory| E["Integration ESB"]
+ B -->|REST| C
+ B -->|JSON interno para intervalCheck| E
+ E -->|gRPC CheckInterval| A["Availability Service"]
+ C --> D[("Bases propias de cada dominio")]
+ A --> AD[("Availability DB")]
+ C <-->|Eventos| R["RabbitMQ: maneja.domain.events"]
+ R <--> A
+ R <--> RS["Reservations / Payments / Notifications"]
+ RS --> RD[("Bases por dominio")]
+ C -.-> O["OpenTelemetry"]
+ A -.-> O
+ RS -.-> O
+ O --> J["Jaeger / Prometheus / Grafana / ELK opcional"]
+```
+
+Diagrama de la arquitectura de integración definida en código y Compose, no evidencia de despliegue. El BFF y ESB son componentes de integración adicionales a los 13 dominios. La APK actual consume REST del backend operativo en otra rama.
+
+## 2. Ubicaciones principales
+
+| Tema | Ruta | Qué buscar |
+|---|---|---|
+| Microservicios y bases | [docker-compose.microservices.yml](docker-compose.microservices.yml) | Servicios, builds, bases y dependencias |
+| API Gateway | [infrastructure/kong/kong.yml](infrastructure/kong/kong.yml) | services, routes, plugins |
+| BFF | [graphql-bff/src/server.mjs](services/graphql-bff/src/server.mjs) | buildSchema, upstream, root, budget |
+| ESB | [integration-esb/src/server.mjs](services/integration-esb/src/server.mjs) | check, gRPC client, endpoint SOAP |
+| Transformación XML | [integration-esb/src/soap.mjs](services/integration-esb/src/soap.mjs) | parseSoap, soapResult, soapFault |
+| Protobuf | [inventory.v1.proto](services/integration-esb/contracts/inventory.v1.proto) | InventoryService, CheckInterval |
+| WSDL | [inventory.v1.wsdl](services/integration-esb/contracts/inventory.v1.wsdl) | operation, binding, service |
+| XSD | [inventory.v1.xsd](services/integration-esb/contracts/inventory.v1.xsd) | elementos y tipos XML |
+| Servidor gRPC | [grpc.server.ts](services/availability-service/src/grpc.server.ts) | startGrpc, checkInterval |
+| Disponibilidad | [availability-service/src/service.ts](services/availability-service/src/service.ts) | checkInterval, free, hold |
+| Saga | [reservations-service/src/saga.consumer.ts](services/reservations-service/src/saga.consumer.ts) | Procesamiento de eventos y compensaciones |
+| Reservas | [reservations-service/src/service.ts](services/reservations-service/src/service.ts) | Coordinación de operaciones |
+| Consumer RabbitMQ | [search-service/src/projection.consumer.ts](services/search-service/src/projection.consumer.ts) | Proyección de eventos de catálogo |
+| Representaciones | [catalog-service/src/representations.ts](services/catalog-service/src/representations.ts) | HAL, JSON-LD y JSON |
+| Observabilidad | [docker-compose.observability.yml](docker-compose.observability.yml) | Collector, Jaeger, Prometheus, Grafana y ELK |
+| Configuración telemetría | [infrastructure/observability/](infrastructure/observability/) | Configuraciones y dashboards |
+| Seguridad | [docker-compose.security.yml](docker-compose.security.yml) | TLS, AMQPS y mTLS |
+| Autorización | [AUTHORIZATION-POLICY.md](docs/architecture/AUTHORIZATION-POLICY.md) | JWT, RBAC y ABAC |
+| Pruebas distribuidas | [tests/distributed/](tests/distributed/) | Smoke y verificaciones de integración |
+
+## 3. Los trece dominios
+
+| Servicio | Responsabilidad |
+|---|---|
+| [users-service](services/users-service/) | Usuarios y autenticación |
+| [customers-service](services/customers-service/) | Clientes Booking |
+| [suppliers-service](services/suppliers-service/) | Proveedores |
+| [branches-service](services/branches-service/) | Sucursales y depósitos |
+| [catalog-service](services/catalog-service/) | Catálogo y referencias |
+| [listings-service](services/listings-service/) | Publicaciones y precios |
+| [search-service](services/search-service/) | Búsqueda y proyecciones |
+| [favorites-service](services/favorites-service/) | Favoritos |
+| [availability-service](services/availability-service/) | Bloqueos y retenciones |
+| [reservations-service](services/reservations-service/) | Reservas y Saga |
+| [payments-service](services/payments-service/) | Pago simulado y compensaciones |
+| [notifications-service](services/notifications-service/) | Notificaciones e integración |
+| [webhooks-service](services/webhooks-service/) | Eventos a suscriptores |
+
+Para demostrar independencia, abrir [users-service/src/main.ts](services/users-service/src/main.ts), el Dockerfile y package.json del servicio y su definición en Compose. Database per Service implica propiedad de datos; la migración real de datos históricos sigue pendiente. No todos los endpoints están publicados por Kong.
+
+## 4. Gateway, BFF y ESB: diferencias
+
+```mermaid
+flowchart LR
+ U["Cliente"] --> K["Kong"]
+ K -->|Enrutar REST| C["Servicio REST"]
+ K -->|GraphQL| B["BFF"]
+ B -->|Agregar consultas| C
+ B -->|Consultar intervalo| E["ESB"]
+ S["Consumidor SOAP"] --> K
+ K -->|SOAP| E
+ E -->|Adaptar XML a gRPC| A["Availability"]
+```
+
+Gateway: enrutamiento y políticas de entrada. BFF: adaptación y agregación para un frontend. ESB: mediación y transformación entre protocolos. RabbitMQ: mensajería asíncrona; no es lo mismo que un ESB. Los tres primeros no sustituyen al dominio propietario de la lógica de negocio.
+
+## 5. SOAP, XSD, WSDL y gRPC
+
+```mermaid
+sequenceDiagram
+ participant C as Cliente SOAP
+ participant K as Kong
+ participant E as ESB
+ participant A as Availability gRPC
+ participant D as Availability DB
+ C->>K: POST /soap/inventory
+ K->>E: SOAP XML
+ Note over E: parseSoap: vehicleId a vehicle_id
+ Note over E: validate: intervalo y UTC
+ E->>A: InventoryService.CheckInterval
+ A->>D: Consultar inventory_blocks e inventory_holds
+ D-->>A: blocked
+ A-->>E: blocked, checked_at
+ E-->>K: soapResult XML
+ K-->>C: CheckIntervalResponse
+```
+
+El WSDL describe la operación y dirección, XSD la estructura XML, y Protobuf los mensajes y método RPC. El parser de soap.mjs y validate de server.mjs realizan las validaciones efectivas; no se afirma validación directa por un motor XSD. CheckInterval solo comprueba bloqueos persistidos: blocked=false no garantiza stock comercial, existencia ni mantenimiento. availabilityVerified=false expresa esa limitación. No crea una reserva.
+
+## 6. Eventos, Outbox y Saga
+
+```mermaid
+flowchart TD
+ C["Catálogo: cambio de negocio"] --> T["Transacción local"]
+ T --> D[("Datos + Outbox")]
+ D --> R["Relay de publicación"]
+ R --> M["RabbitMQ: maneja.domain.events"]
+ M --> P["Search: consumer"]
+ P --> I[("Inbox y proyección propia")]
+```
+
+```mermaid
+flowchart TD
+ R["Reservations: coordinar Saga"] --> A["Availability: retener unidad"]
+ A --> Q{"Retención válida"}
+ Q -->|No| X["Rechazar"]
+ Q -->|Sí| P["Payments: autorización solicitada"]
+ P --> F{"Resultado"}
+ F -->|Éxito| C["Confirmar reserva"]
+ F -->|Fallo| L["Compensar: liberar retención"]
+```
+
+Diagramas conceptuales basados en el diseño de coordinación persistida y eventos. No implican pago automático ni que todas las compensaciones estén certificadas. Outbox persiste el evento con el cambio local; relay publica; inbox ayuda a deduplicar el consumo. ACK del broker no prueba ejecución del consumidor.
+
+## 7. Observabilidad, seguridad y teoría RDA3
+
+```mermaid
+flowchart LR
+ S["Servicios instrumentados"] --> O["OTel Collector"]
+ O --> J["Jaeger: trazas"]
+ O --> P["Prometheus: métricas"]
+ P --> G["Grafana: dashboards"]
+ O -.-> L["ELK: logs, perfil opcional"]
+```
+
+Trace: recorrido completo. Span: etapa de una operación. Métricas: medidas cuantitativas. Logs: sucesos. Hay instrumentación y configuraciones; no está certificada la ejecución integral ni centralización completa de logs.
+
+| Semana | Conceptos a defender | Evidencia |
+|---|---|---|
+| 12 | Interoperabilidad técnica, sintáctica y semántica; modelo canónico; HAL, JSON-LD, XSD | ESB, contratos y representations.ts |
+| 13 | ESB vs microservicios; arquitectura híbrida; BFF, Gateway | Kong, Compose y servicios de integración |
+| 14 | ETL, ELT, CDC, DAG, calidad de datos | Proyecciones e inbox/outbox como mecanismos de integración; no equivalen a un ETL/CDC completo |
+| 15 | Retry, timeout, idempotencia, fallback, Circuit Breaker | Saga, relay y cliente Flutter operativo; Circuit Breaker integral no certificado |
+| 16 | Integración multi-dominio, seguridad, observabilidad, pruebas | Compose, contratos, tests y guía móvil de la otra rama |
+
+### ETL / ELT y CDC (propuesta conceptual)
+
+```mermaid
+flowchart LR
+ A["Fuentes: APIs / datos autorizados"] --> E["Extraer"]
+ E --> T["Transformar: calidad y normalización"]
+ T --> L["Cargar en almacén analítico"]
+```
+
+ELT invierte carga y transformación. CDC captura cambios en origen, por ejemplo mediante WAL de PostgreSQL y Debezium; Airflow/Dagster orquestan pipelines, Kafka Connect integra fuentes y destinos. No se ha comprobado un pipeline de estas tecnologías en producción. No confundir polling de Flutter ni RabbitMQ con CDC log-based.
+
+## 8. Estado y orden para mostrar al profesor
+
+Abrir Compose, Kong, BFF, ESB, contratos, gRPC, Saga/consumer, observabilidad y la guía Flutter. Según [ROUTE-COVERAGE.md](docs/architecture/ROUTE-COVERAGE.md) en b70fe37: 107 declaraciones HTTP originales, 29 code-present y 0 certificadas en runtime por la matriz. Las restantes tienen distintos estados parciales, pendientes o bloqueados. No realizar un merge hacia producción basándose en esta documentación.
+
+## Documentación original de la base del proyecto
+
+Se conserva el texto histórico del backend inicial. No representa por sí mismo el runtime distribuido ni una certificación de la migración.
 
 ## Descripción
 
