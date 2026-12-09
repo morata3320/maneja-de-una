@@ -1,5 +1,41 @@
 # Maneja de Una
 
+## Empieza aquí — índice de defensa RDA3
+
+El repositorio tiene tres ramas. Si estás en main y no ves mobile_flutter, services o infrastructure, no significa que se hayan eliminado: cambia de rama usando estos enlaces.
+
+| Rama | Contenido | Acceso |
+|---|---|---|
+| feature/rda2-v2-integracion | Backend operativo, web y Flutter oficial | [Guía de integración](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/README.md) |
+| migration-distributed-foundation | Microservicios, Gateway, BFF, ESB, protocolos y observabilidad | [Guía de arquitectura distribuida](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/README.md) |
+| main | Base histórica del proyecto | Este documento |
+
+### Accesos directos al código y diagramas
+
+- [Guía Flutter: framework, rutas, líneas de código y flujos](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/README.md)
+- [Código Dart principal](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart)
+- [Microservicios](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services)
+- [Docker Compose de microservicios](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docker-compose.microservices.yml)
+- [Kong API Gateway](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/infrastructure/kong/kong.yml)
+- [GraphQL BFF](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/graphql-bff)
+- [Integration ESB y contratos](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/integration-esb)
+- [Verificación y pendientes de la migración](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docs/architecture/FINAL-VERIFICATION.md)
+
+```mermaid
+flowchart LR
+ M["README main: índice"] --> I["Integración operativa"]
+ M --> D["Migración distribuida"]
+ I --> F["Flutter: cliente REST"]
+ I --> A["Backend Azure y web Render"]
+ D --> K["Kong / BFF / ESB"]
+ D --> S["13 dominios / RabbitMQ"]
+ D --> O["Observabilidad y seguridad"]
+```
+
+No confundir ramas: Flutter utiliza el backend operativo existente; la arquitectura distribuida tiene código y configuración, pero no está certificada integralmente ni sustituye al runtime de Azure. Este índice no realiza un merge ni cambia código ejecutable.
+
+## Documentación histórica de main
+
 ## Descripción
 
 Marketplace de alquiler de vehículos construido como monolito modular. La experiencia pública permite buscar, comparar, guardar favoritos, reservar y completar un pago simulado; el panel ADMIN gestiona la operación mediante API V2 real.
