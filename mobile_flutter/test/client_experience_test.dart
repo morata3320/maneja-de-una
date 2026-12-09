@@ -1,4 +1,9 @@
+// ignore_for_file: deprecated_member_use
+
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile_flutter/main.dart';
@@ -111,4 +116,75 @@ void main() {
       expect(api.token, 'customer-token');
     },
   );
+
+  test('customer registration validators enforce the documented DTO rules', () {
+    expect(isValidEcuadorianCedula('1710034065'), isTrue);
+    expect(isValidEcuadorianCedula('1710034066'), isFalse);
+    expect(isValidPhone('+593991234567'), isTrue);
+    expect(isValidPhone('abc'), isFalse);
+    expect(isValidPassword('Password1'), isTrue);
+    expect(isValidPassword('password1'), isFalse);
+    expect(isValidPassword('PASSWORD1'), isFalse);
+  });
+
+  test('registration posts exactly RegisterV2Dto fields', () async {
+    late http.Request request;
+    final api = AzureApi(
+      clientFactory: () => MockClient((value) async {
+        request = value;
+        return http.Response('{"id":"new-user"}', 201);
+      }),
+    );
+    await api.register(
+      firstName: 'Ana',
+      lastName: 'Pérez',
+      cedula: '1710034065',
+      phone: '+593991234567',
+      email: 'ana@example.com',
+      password: 'Password1',
+    );
+    expect(request.method, 'POST');
+    expect(request.url.path, '/api/v2/auth/register');
+    expect(jsonDecode(request.body), {
+      'firstName': 'Ana',
+      'lastName': 'Pérez',
+      'cedula': '1710034065',
+      'phone': '+593991234567',
+      'email': 'ana@example.com',
+      'password': 'Password1',
+    });
+  });
+
+  test('vehicle parses real V2 technical fields without invented data', () {
+    final vehicle = Vehicle({
+      'id': 'v',
+      'brand': 'Toyota',
+      'model': 'Corolla',
+      'category': 'Sedan',
+      'year': 2026,
+      'transmission': 'AUTOMATIC',
+      'fuelType': 'GASOLINE',
+      'seats': 5,
+      'doors': 4,
+      'bagCapacity': 2,
+      'mileage': 1200,
+      'location': 'Centro Quito',
+      'pickupDepots': [
+        {'id': 1, 'name': 'Agencia Centro', 'location': 'Centro Quito'},
+      ],
+    });
+    expect(vehicle.name, 'Toyota Corolla');
+    expect(vehicle.pickupDepots.single.label, 'Centro Quito');
+    expect(vehicle.bagCapacity, 2);
+  });
+
+  testWidgets('login exposes customer account creation navigation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    expect(find.text('Crear cuenta'), findsOneWidget);
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Crea tu cuenta'), findsOneWidget);
+  });
 }

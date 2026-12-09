@@ -74,6 +74,41 @@ class ApiError implements Exception {
   String toString() => message;
 }
 
+bool isValidEcuadorianCedula(String value) {
+  if (!RegExp(r'^\d{10}$').hasMatch(value)) return false;
+  final digits = value.codeUnits.map((code) => code - 48).toList();
+  final province = int.parse(value.substring(0, 2));
+  if (province < 1 || province > 24 || digits[2] >= 6) {
+    return false;
+  }
+  var sum = 0;
+  for (var index = 0; index < 9; index++) {
+    var current = digits[index] * (index.isEven ? 2 : 1);
+    if (current > 9) {
+      current -= 9;
+    }
+    sum += current;
+  }
+  final check = (10 - (sum % 10)) % 10;
+  return check == digits[9];
+}
+
+bool isValidPhone(String value) => RegExp(r'^\+?\d{7,15}$').hasMatch(value);
+bool isValidPassword(String value) =>
+    value.length >= 8 &&
+    utf8.encode(value).length <= 72 &&
+    RegExp(r'(?=.*[a-z])(?=.*[A-Z])(?=.*\d)').hasMatch(value);
+
+class PickupDepot {
+  PickupDepot(Map<String, dynamic> json)
+    : id = int.tryParse('${json['id'] ?? ''}'),
+      name = valueOf(json, ['name', 'nombre']) ?? '',
+      location = valueOf(json, ['location', 'ubicacion']) ?? '';
+  final int? id;
+  final String name, location;
+  String get label => location.isNotEmpty ? location : name;
+}
+
 class Vehicle {
   Vehicle(Map<String, dynamic> json, {int? availableUnitsOverride})
     : id =
@@ -85,7 +120,30 @@ class Vehicle {
             'vehiculo_id',
           ]) ??
           '',
-      name = valueOf(json, ['name', 'nombre', 'model', 'modelo']) ?? 'Vehículo',
+      name = _vehicleName(json),
+      brand = valueOf(json, ['brand', 'marca']) ?? '',
+      model = valueOf(json, ['model', 'modelo']) ?? '',
+      category = valueOf(json, ['category', 'categoria']) ?? '',
+      description = valueOf(json, ['description', 'descripcion']) ?? '',
+      location = valueOf(json, ['location', 'ubicacion']) ?? '',
+      year = int.tryParse('${json['year'] ?? json['anio'] ?? ''}'),
+      color = valueOf(json, ['color']) ?? '',
+      transmission = valueOf(json, ['transmission', 'transmision']) ?? '',
+      fuelType = valueOf(json, ['fuelType', 'fuel_type', 'combustible']) ?? '',
+      seats = int.tryParse('${json['seats'] ?? json['asientos'] ?? ''}'),
+      doors = int.tryParse('${json['doors'] ?? json['puertas'] ?? ''}'),
+      bagCapacity = int.tryParse(
+        '${json['bagCapacity'] ?? json['bags'] ?? json['maletas'] ?? ''}',
+      ),
+      mileage = int.tryParse('${json['mileage'] ?? json['kilometraje'] ?? ''}'),
+      pickupDepots =
+          ((json['pickupDepots'] ?? json['pickup_depots']) is List
+                  ? (json['pickupDepots'] ?? json['pickup_depots']) as List
+                  : const [])
+              .whereType<Map>()
+              .map((item) => PickupDepot(Map<String, dynamic>.from(item)))
+              .where((depot) => depot.id != null)
+              .toList(),
       status = valueOf(json, ['status', 'estado']) ?? '',
       price = decimalOf(
         json['pricePerDay'] ??
@@ -111,12 +169,39 @@ class Vehicle {
             ]) ??
             '',
       );
-  final String id, name, status;
+  final String id,
+      name,
+      status,
+      brand,
+      model,
+      category,
+      description,
+      location,
+      color,
+      transmission,
+      fuelType;
+  final int? year, seats, doors, bagCapacity, mileage;
+  final List<PickupDepot> pickupDepots;
   final double? price;
   final int? availableUnits;
   final DateTime? cooldownUntil;
   bool get hasApiAvailability => availableUnits == null || availableUnits! > 0;
   bool get isInCooldown => cooldownUntil?.isAfter(DateTime.now()) ?? false;
+
+  static String _vehicleName(Map<String, dynamic> json) {
+    final brand = valueOf(json, ['brand', 'marca']) ?? '';
+    final model = valueOf(json, ['model', 'modelo']) ?? '';
+    if (brand.isNotEmpty &&
+        model.isNotEmpty &&
+        brand.toLowerCase() != model.toLowerCase()) {
+      return '$brand $model';
+    }
+    return model.isNotEmpty
+        ? model
+        : (brand.isNotEmpty
+              ? brand
+              : (valueOf(json, ['name', 'nombre']) ?? 'Vehículo'));
+  }
 }
 
 class Reservation {
@@ -161,6 +246,12 @@ class ReservationIntent {
   String? _key;
   String get idempotencyKey => _key ??= requestIds.v4();
   void reset() => _key = null;
+}
+
+class RegistrationResult {
+  const RegistrationResult(this.email, this.signedIn);
+  final String email;
+  final bool signedIn;
 }
 
 class RequestEpoch {
@@ -255,6 +346,29 @@ class AzureApi {
         : null;
   }
 
+  Future<void> register({
+    required String firstName,
+    required String lastName,
+    required String cedula,
+    required String phone,
+    required String email,
+    required String password,
+  }) async {
+    await call(
+      'POST',
+      '/api/v2/auth/register',
+      timeout: const Duration(seconds: 45),
+      body: {
+        'firstName': firstName,
+        'lastName': lastName,
+        'cedula': cedula,
+        'phone': phone,
+        'email': email,
+        'password': password,
+      },
+    );
+  }
+
   Future<List<Reservation>> myReservations() async =>
       recordsOf(await call('GET', '/api/v2/reservations/my'))
           .map(Reservation.new)
@@ -302,6 +416,7 @@ class AzureApi {
     DateTime pickup,
     DateTime dropoff,
     String idempotencyKey,
+    PickupDepot? pickupDepot,
   ) async => Reservation(
     Map<String, dynamic>.from(
       await call(
@@ -315,6 +430,9 @@ class AzureApi {
           'endDate': DateFormat('yyyy-MM-dd').format(dropoff),
           'startTime': DateFormat('HH:mm').format(pickup),
           'endTime': DateFormat('HH:mm').format(dropoff),
+          if (pickupDepot?.id != null) 'pickupDepotId': pickupDepot!.id,
+          if (pickupDepot != null && pickupDepot.location.isNotEmpty)
+            'pickupLocation': pickupDepot.location,
         },
       ) as Map,
     ),
@@ -395,6 +513,30 @@ class AppState extends ChangeNotifier {
       api.token!,
     );
     await refreshReservations();
+  }
+
+  Future<RegistrationResult> registerAndAuthenticate({
+    required String firstName,
+    required String lastName,
+    required String cedula,
+    required String phone,
+    required String email,
+    required String password,
+  }) async {
+    await api.register(
+      firstName: firstName,
+      lastName: lastName,
+      cedula: cedula,
+      phone: phone,
+      email: email,
+      password: password,
+    );
+    try {
+      await authenticate(email, password);
+      return RegistrationResult(email, true);
+    } on ApiError {
+      return RegistrationResult(email, false);
+    }
   }
 
   Future<void> logout() async {
@@ -623,31 +765,67 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   String? availabilityError;
   final _reservationIntent = ReservationIntent();
   int _availabilityEpoch = 0;
+  PickupDepot? selectedDepot;
+
   @override
   void initState() {
     super.initState();
+    if (widget.vehicle.pickupDepots.isNotEmpty) {
+      selectedDepot = widget.vehicle.pickupDepots.first;
+    }
     _refreshAvailability();
   }
 
-  Future<DateTime> pick(DateTime value) async {
+  Future<void> _changeDate({required bool pickupDate}) async {
+    final value = pickupDate ? pickup : dropoff;
     final date = await showDatePicker(
       context: context,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
       initialDate: value,
     );
-    if (date == null) return value;
+    if (date == null || !mounted) return;
+    setState(() {
+      final updated = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        value.hour,
+        value.minute,
+      );
+      if (pickupDate) {
+        pickup = updated;
+      } else {
+        dropoff = updated;
+      }
+      _reservationIntent.reset();
+    });
+    await _refreshAvailability();
+  }
+
+  Future<void> _changeTime({required bool pickupTime}) async {
+    final value = pickupTime ? pickup : dropoff;
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(value),
     );
-    return DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time?.hour ?? value.hour,
-      time?.minute ?? value.minute,
-    );
+    if (time == null || !mounted) return;
+    setState(() {
+      final updated = DateTime(
+        value.year,
+        value.month,
+        value.day,
+        time.hour,
+        time.minute,
+      );
+      if (pickupTime) {
+        pickup = updated;
+      } else {
+        dropoff = updated;
+      }
+      _reservationIntent.reset();
+    });
+    await _refreshAvailability();
   }
 
   Future<void> _refreshAvailability() async {
@@ -675,25 +853,91 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     }
   }
 
-  Future<void> _changePickup() async {
-    final value = await pick(pickup);
-    if (!mounted) return;
+  Future<void> _changeDepot(PickupDepot? depot) async {
+    if (depot == null) return;
     setState(() {
-      pickup = value;
+      selectedDepot = depot;
       _reservationIntent.reset();
     });
     await _refreshAvailability();
   }
 
-  Future<void> _changeDropoff() async {
-    final value = await pick(dropoff);
-    if (!mounted) return;
-    setState(() {
-      dropoff = value;
-      _reservationIntent.reset();
-    });
-    await _refreshAvailability();
-  }
+  Widget _scheduleField(
+    String label,
+    String value,
+    IconData icon,
+    VoidCallback onTap,
+  ) => Expanded(
+    child: OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: MduColors.muted),
+          ),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ],
+      ),
+      style: OutlinedButton.styleFrom(
+        alignment: Alignment.centerLeft,
+        minimumSize: const Size(0, 58),
+        side: const BorderSide(color: MduColors.border),
+      ),
+    ),
+  );
+
+  Widget _spec(IconData icon, String label, String value) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: MduColors.surfaceSecondary,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 19, color: MduColors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: MduColors.muted),
+              ),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _priceLine(String label, String value, {bool strong = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: strong ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                color: strong ? MduColors.primary : null,
+              ),
+            ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -713,7 +957,11 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VehicleImage(name: widget.vehicle.name, height: 260),
+            VehicleImage(
+              name: widget.vehicle.name,
+              height: 220,
+              fit: BoxFit.contain,
+            ),
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -728,6 +976,26 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 7),
+                  if (widget.vehicle.category.isNotEmpty ||
+                      widget.vehicle.year != null)
+                    Text(
+                      [
+                        widget.vehicle.category,
+                        if (widget.vehicle.year != null)
+                          '${widget.vehicle.year}',
+                      ].where((item) => item.isNotEmpty).join(' · '),
+                      style: const TextStyle(
+                        color: MduColors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  if (widget.vehicle.location.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      '📍 ${widget.vehicle.location}',
+                      style: const TextStyle(color: MduColors.muted),
+                    ),
+                  ],
                   Text(
                     widget.vehicle.price == null
                         ? 'Precio no disponible'
@@ -738,42 +1006,225 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       color: MduColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Todo lo que necesitas saber',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      if (widget.vehicle.transmission.isNotEmpty)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.settings_outlined,
+                            'Transmisión',
+                            widget.vehicle.transmission,
+                          ),
+                        ),
+                      if (widget.vehicle.fuelType.isNotEmpty)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.local_gas_station_outlined,
+                            'Combustible',
+                            widget.vehicle.fuelType,
+                          ),
+                        ),
+                      if (widget.vehicle.seats != null)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.people_outline,
+                            'Asientos',
+                            '${widget.vehicle.seats}',
+                          ),
+                        ),
+                      if (widget.vehicle.doors != null)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.door_front_door_outlined,
+                            'Puertas',
+                            '${widget.vehicle.doors}',
+                          ),
+                        ),
+                      if (widget.vehicle.bagCapacity != null)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.luggage_outlined,
+                            'Maletero',
+                            '${widget.vehicle.bagCapacity} maletas',
+                          ),
+                        ),
+                      if (widget.vehicle.color.isNotEmpty)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.palette_outlined,
+                            'Color',
+                            widget.vehicle.color,
+                          ),
+                        ),
+                      if (widget.vehicle.mileage != null)
+                        SizedBox(
+                          width: 165,
+                          child: _spec(
+                            Icons.speed_outlined,
+                            'Kilometraje',
+                            '${widget.vehicle.mileage} km',
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (widget.vehicle.description.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Sobre este auto',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.vehicle.description,
+                      style: const TextStyle(
+                        color: MduColors.muted,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ListTile(
-                            leading: const Icon(Icons.calendar_today_outlined),
-                            title: Text(
-                              'Retiro · ${DateFormat('dd/MM HH:mm').format(pickup)}',
+                          const Text(
+                            'TU PRÓXIMO VIAJE',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: MduColors.primary,
+                              letterSpacing: 1,
                             ),
-                            onTap: _changePickup,
                           ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.assignment_return_outlined,
+                          const SizedBox(height: 12),
+                          if (widget.vehicle.pickupDepots.isNotEmpty)
+                            DropdownButtonFormField<int>(
+                              value: selectedDepot?.id,
+                              decoration: const InputDecoration(
+                                labelText: 'Lugar de recogida',
+                              ),
+                              items: widget.vehicle.pickupDepots
+                                  .map(
+                                    (depot) => DropdownMenuItem(
+                                      value: depot.id,
+                                      child: Text(depot.label),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (id) => _changeDepot(
+                                widget.vehicle.pickupDepots
+                                    .where((depot) => depot.id == id)
+                                    .firstOrNull,
+                              ),
+                            )
+                          else if (widget.vehicle.location.isNotEmpty)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.location_on_outlined),
+                              title: const Text('Lugar de recogida'),
+                              subtitle: Text(widget.vehicle.location),
                             ),
-                            title: Text(
-                              'Devolución · ${DateFormat('dd/MM HH:mm').format(dropoff)}',
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              _scheduleField(
+                                'Fecha de retiro',
+                                DateFormat('dd/MM/yyyy').format(pickup),
+                                Icons.calendar_today_outlined,
+                                () => _changeDate(pickupDate: true),
+                              ),
+                              const SizedBox(width: 10),
+                              _scheduleField(
+                                'Hora de retiro',
+                                DateFormat('HH:mm').format(pickup),
+                                Icons.schedule_outlined,
+                                () => _changeTime(pickupTime: true),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              _scheduleField(
+                                'Fecha de devolución',
+                                DateFormat('dd/MM/yyyy').format(dropoff),
+                                Icons.event_available_outlined,
+                                () => _changeDate(pickupDate: false),
+                              ),
+                              const SizedBox(width: 10),
+                              _scheduleField(
+                                'Hora de devolución',
+                                DateFormat('HH:mm').format(dropoff),
+                                Icons.schedule_outlined,
+                                () => _changeTime(pickupTime: false),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          if (current.availableUnits != null)
+                            Text(
+                              current.availableUnits! > 0
+                                  ? '${current.availableUnits} unidad(es) disponible(s) para este periodo'
+                                  : 'Sin unidades disponibles para este periodo',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: current.availableUnits! > 0
+                                    ? MduColors.success
+                                    : MduColors.danger,
+                              ),
                             ),
-                            onTap: _changeDropoff,
+                          const Divider(height: 28),
+                          _priceLine(
+                            'Precio por día',
+                            widget.vehicle.price == null
+                                ? '—'
+                                : 'US\$ ${widget.vehicle.price!.toStringAsFixed(2)}',
+                          ),
+                          _priceLine('Días facturables', '$days'),
+                          _priceLine(
+                            'Subtotal',
+                            widget.vehicle.price == null
+                                ? '—'
+                                : 'US\$ ${(days * widget.vehicle.price!).toStringAsFixed(2)}',
+                          ),
+                          const SizedBox(height: 6),
+                          _priceLine(
+                            'Total estimado',
+                            widget.vehicle.price == null
+                                ? 'Confirmado por la API'
+                                : 'US\$ ${(days * widget.vehicle.price!).toStringAsFixed(2)}',
+                            strong: true,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'El total definitivo y cualquier recargo se confirman al registrar la reserva.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: MduColors.muted,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    '$days día(s) estimado(s) · ${widget.vehicle.price == null ? 'Total confirmado por la API' : 'Estimado US\$ ${(days * widget.vehicle.price!).toStringAsFixed(2)}'}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'El importe final y los recargos aplicables son los confirmados por la API.',
-                    style: TextStyle(color: MduColors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 16),
                   if (checkingAvailability) const LinearProgressIndicator(),
@@ -827,6 +1278,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                                 pickup,
                                 dropoff,
                                 _reservationIntent.idempotencyKey,
+                                selectedDepot,
                               );
                               _reservationIntent.reset();
                               if (mounted) {
@@ -875,6 +1327,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController();
   final password = TextEditingController();
   bool loading = false;
+  bool passwordVisible = false;
 
   @override
   void dispose() {
@@ -922,9 +1375,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: password,
-                      obscureText: true,
-                      decoration: const InputDecoration(
+                      obscureText: !passwordVisible,
+                      decoration: InputDecoration(
                         labelText: 'Contraseña',
+                        suffixIcon: IconButton(
+                          tooltip: passwordVisible
+                              ? 'Ocultar contraseña'
+                              : 'Mostrar contraseña',
+                          onPressed: () => setState(
+                            () => passwordVisible = !passwordVisible,
+                          ),
+                          icon: Icon(
+                            passwordVisible
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -953,6 +1419,37 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                       child: Text(loading ? 'Ingresando…' : 'Ingresar'),
                     ),
+                    const SizedBox(height: 14),
+                    Center(
+                      child: Column(
+                        children: [
+                          const Text(
+                            '¿Todavía no tienes una cuenta?',
+                            style: TextStyle(color: MduColors.muted),
+                          ),
+                          TextButton(
+                            onPressed: loading
+                                ? null
+                                : () async {
+                                    final result =
+                                        await Navigator.push<
+                                          RegistrationResult
+                                        >(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const RegisterScreen(),
+                                          ),
+                                        );
+                                    if (result == null || !mounted) return;
+                                    email.text = result.email;
+                                    if (result.signedIn) Navigator.pop(context);
+                                  },
+                            child: const Text('Crear cuenta'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -962,6 +1459,200 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final firstName = TextEditingController();
+  final lastName = TextEditingController();
+  final cedula = TextEditingController();
+  final phone = TextEditingController();
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final confirmPassword = TextEditingController();
+  bool submitting = false;
+  bool passwordVisible = false;
+  String? localError;
+
+  @override
+  void dispose() {
+    firstName.dispose();
+    lastName.dispose();
+    cedula.dispose();
+    phone.dispose();
+    email.dispose();
+    password.dispose();
+    confirmPassword.dispose();
+    super.dispose();
+  }
+
+  String? _validate() {
+    final namePattern = RegExp(r"^[\p{L}][\p{L} .'-]*$", unicode: true);
+    if (!namePattern.hasMatch(firstName.text.trim()) ||
+        firstName.text.trim().length < 2 ||
+        firstName.text.trim().length > 50) {
+      return 'Ingresa nombres válidos (2 a 50 caracteres).';
+    }
+    if (!namePattern.hasMatch(lastName.text.trim()) ||
+        lastName.text.trim().length < 2 ||
+        lastName.text.trim().length > 50) {
+      return 'Ingresa apellidos válidos (2 a 50 caracteres).';
+    }
+    if (!isValidEcuadorianCedula(cedula.text.trim())) {
+      return 'La cédula ecuatoriana debe ser válida y tener 10 dígitos.';
+    }
+    if (!isValidPhone(phone.text.trim())) {
+      return 'El teléfono debe tener entre 7 y 15 dígitos; puede iniciar con +.';
+    }
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.text.trim())) {
+      return 'Ingresa un correo electrónico válido.';
+    }
+    if (!isValidPassword(password.text)) {
+      return 'La contraseña debe tener 8 a 72 bytes e incluir mayúscula, minúscula y número.';
+    }
+    if (password.text != confirmPassword.text) {
+      return 'Las contraseñas no coinciden.';
+    }
+    return null;
+  }
+
+  Future<void> _submit() async {
+    final error = _validate();
+    if (error != null) {
+      setState(() => localError = error);
+      return;
+    }
+    setState(() {
+      submitting = true;
+      localError = null;
+    });
+    try {
+      final result = await context.read<AppState>().registerAndAuthenticate(
+        firstName: firstName.text.trim(),
+        lastName: lastName.text.trim(),
+        cedula: cedula.text.trim(),
+        phone: phone.text.trim(),
+        email: email.text.trim(),
+        password: password.text,
+      );
+      if (!mounted) return;
+      if (!result.signedIn) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Cuenta creada. Inicia sesión con tus nuevas credenciales.',
+            ),
+          ),
+        );
+      }
+      Navigator.pop(context, result);
+    } on ApiError catch (error) {
+      if (!mounted) return;
+      setState(() {
+        localError = error.status == 409
+            ? 'El correo o la cédula ya están registrados.'
+            : error.message;
+      });
+    } catch (error) {
+      if (mounted) setState(() => localError = '$error');
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    TextInputType? type,
+    bool secret = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: controller,
+      keyboardType: type,
+      obscureText: secret && !passwordVisible,
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: secret
+            ? IconButton(
+                tooltip: passwordVisible
+                    ? 'Ocultar contraseña'
+                    : 'Mostrar contraseña',
+                onPressed: () =>
+                    setState(() => passwordVisible = !passwordVisible),
+                icon: Icon(
+                  passwordVisible
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+              )
+            : null,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const BrandLogo(compact: true)),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Crea tu cuenta',
+                  style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Tus datos se registran directamente en Maneja de Una.',
+                  style: TextStyle(color: MduColors.muted),
+                ),
+                const SizedBox(height: 22),
+                _field(firstName, 'Nombres', type: TextInputType.name),
+                _field(lastName, 'Apellidos', type: TextInputType.name),
+                _field(
+                  cedula,
+                  'Cédula ecuatoriana',
+                  type: TextInputType.number,
+                ),
+                _field(phone, 'Teléfono', type: TextInputType.phone),
+                _field(
+                  email,
+                  'Correo electrónico',
+                  type: TextInputType.emailAddress,
+                ),
+                _field(password, 'Contraseña', secret: true),
+                _field(confirmPassword, 'Confirmar contraseña', secret: true),
+                if (localError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      localError!,
+                      style: const TextStyle(color: MduColors.danger),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: submitting ? null : _submit,
+                  child: Text(submitting ? 'Creando cuenta…' : 'Crear cuenta'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class VoucherScreen extends StatelessWidget {
