@@ -1,5 +1,38 @@
 # MANEJA DE UNA — Flutter RDA3
 
+## PATHS DIRECTOS — localizador de código para la defensa
+
+**Primero elige la rama indicada.** Los paths de las tablas son completos desde la raíz del repositorio, no nombres abreviados. En GitHub, pulsa el path para abrirlo; en VS Code usa Ctrl+P y pega el path, luego Ctrl+F con el nombre de la función. Para abrir una línea exacta usa Ctrl+G en VS Code. Las tablas distinguen la aplicación operativa de la arquitectura distribuida no certificada.
+
+### Flutter — rama `feature/rda2-v2-integracion`
+
+| Tema | Path completo desde la raíz del repositorio | Qué buscar con Ctrl+F |
+|---|---|---|
+| Inicio y configuración | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | main(), runApp(), ManejaDeUnaApp (748–765) |
+| Widgets declarativos | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | CatalogueScreen (766), VehicleDetailScreen (929) |
+| Estado y Provider | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | AppState (624), ChangeNotifierProvider (749), watch (770) |
+| API REST / JWT / errores | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | AzureApi (398), headers (403), call (410) |
+| Modelos y JSON | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | valueOf (24), Vehicle (149), Reservation (244) |
+| Idempotencia / anti-stale | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | ReservationIntent (370), RequestEpoch (382) |
+| Polling / refresh | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | initialize, refreshCatalogue (651 en adelante) |
+| Disponibilidad / reserva | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | vehicleAvailability (507), reserve (545) |
+| Login / registro | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | LoginScreen (1499), RegisterScreen (1643) |
+| Pago / formato tarjeta | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | CardNumberFormatter (117), SimulatedPaymentScreen (2204) |
+| Mis reservas / cancelación | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | canCancelReservation (388), ReservationDetailScreen (1940), MyReservationsScreen (2619) |
+| Check-in / QR | [`mobile_flutter/lib/main.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/main.dart) | digitalCheckin (601), VoucherScreen (1846), DigitalCheckinScreen (2487) |
+| Material 3 | [`mobile_flutter/lib/app_theme.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/app_theme.dart) | mduTheme, MduColors |
+| Logo | [`mobile_flutter/lib/widgets/brand_logo.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/widgets/brand_logo.dart) | Widget reutilizable |
+| Imágenes | [`mobile_flutter/lib/widgets/vehicle_image.dart`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/lib/widgets/vehicle_image.dart) | Widget reutilizable |
+| Dependencias | [`mobile_flutter/pubspec.yaml`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/pubspec.yaml) | dependencies, assets |
+| Permiso Internet | [`mobile_flutter/android/app/src/main/AndroidManifest.xml`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/android/app/src/main/AndroidManifest.xml) | android.permission.INTERNET |
+| Embedder Android | [`mobile_flutter/android/app/src/main/kotlin/com/example/mobile_flutter/MainActivity.kt`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/android/app/src/main/kotlin/com/example/mobile_flutter/MainActivity.kt) | FlutterActivity |
+| Pruebas | [`mobile_flutter/test/`](https://github.com/morata3320/maneja-de-una/tree/feature/rda2-v2-integracion/mobile_flutter/test/) | Pruebas Flutter |
+| Guía de defensa | [`mobile_flutter/README.md`](https://github.com/morata3320/maneja-de-una/blob/feature/rda2-v2-integracion/mobile_flutter/README.md) | Índice de líneas y diagramas |
+
+Las líneas de main.dart corresponden a la revisión 082951a; si se mueve el código, busca el nombre de la clase. [Código fijado a esa revisión](https://github.com/morata3320/maneja-de-una/blob/082951a/mobile_flutter/lib/main.dart).
+
+---
+
 Guía de navegación y defensa técnica del cliente móvil. **Rama operativa: `feature/rda2-v2-integracion`**. El backend público está en Azure; la app consume REST mediante HTTPS y no accede directamente a PostgreSQL ni a RabbitMQ.
 
 - [Inicio del repositorio](../README.md)
