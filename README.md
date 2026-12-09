@@ -1,5 +1,61 @@
 # Maneja de Una — arquitectura distribuida y guía de defensa
 
+## PATHS DIRECTOS — localizador de código para la defensa
+
+**Primero elige la rama indicada.** Los paths de las tablas son completos desde la raíz del repositorio, no nombres abreviados. En GitHub, pulsa el path para abrirlo; en VS Code usa Ctrl+P y pega el path, luego Ctrl+F con el nombre de la función. Para abrir una línea exacta usa Ctrl+G en VS Code. Las tablas distinguen la aplicación operativa de la arquitectura distribuida no certificada.
+
+### Arquitectura distribuida — rama `migration-distributed-foundation`
+
+| Tema | Path completo desde la raíz del repositorio | Qué buscar con Ctrl+F |
+|---|---|---|
+| 13 runtimes y bases | [`docker-compose.microservices.yml`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docker-compose.microservices.yml) | services, build, dependencias |
+| Gateway Kong | [`infrastructure/kong/kong.yml`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/infrastructure/kong/kong.yml) | services, routes, plugins |
+| BFF GraphQL | [`services/graphql-bff/src/server.mjs`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/graphql-bff/src/server.mjs) | buildSchema, upstream, root, budget |
+| Schema GraphQL | [`services/graphql-bff/contracts/schema.graphql`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/graphql-bff/contracts/schema.graphql) | Query y tipos |
+| ESB | [`services/integration-esb/src/server.mjs`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/integration-esb/src/server.mjs) | check, cliente gRPC, SOAP |
+| Transformación SOAP/XML | [`services/integration-esb/src/soap.mjs`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/integration-esb/src/soap.mjs) | parseSoap, soapResult, soapFault |
+| WSDL | [`services/integration-esb/contracts/inventory.v1.wsdl`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/integration-esb/contracts/inventory.v1.wsdl) | operation, binding, service |
+| XSD | [`services/integration-esb/contracts/inventory.v1.xsd`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/integration-esb/contracts/inventory.v1.xsd) | Elementos y tipos XML |
+| Protobuf | [`services/integration-esb/contracts/inventory.v1.proto`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/integration-esb/contracts/inventory.v1.proto) | InventoryService.CheckInterval |
+| Servidor gRPC | [`services/availability-service/src/grpc.server.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/availability-service/src/grpc.server.ts) | startGrpc |
+| Disponibilidad | [`services/availability-service/src/service.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/availability-service/src/service.ts) | checkInterval, free, hold |
+| Saga | [`services/reservations-service/src/saga.consumer.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/reservations-service/src/saga.consumer.ts) | apply, coordinación por eventos |
+| Lógica de reservas | [`services/reservations-service/src/service.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/reservations-service/src/service.ts) | request, cancel |
+| Consumer RabbitMQ / proyección | [`services/search-service/src/projection.consumer.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/search-service/src/projection.consumer.ts) | consume, inbox |
+| HAL / JSON-LD | [`services/catalog-service/src/representations.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/catalog-service/src/representations.ts) | representation, vehicleView |
+| Inicio independiente | [`services/users-service/src/main.ts`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/services/users-service/src/main.ts) | NestFactory.create(UsersModule) |
+| Observabilidad | [`docker-compose.observability.yml`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docker-compose.observability.yml) | Jaeger, Prometheus, Grafana, ELK opcional |
+| OpenTelemetry | [`infrastructure/observability/otel-collector.yml`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/infrastructure/observability/otel-collector.yml) | receivers, exporters, pipelines |
+| Prometheus | [`infrastructure/observability/prometheus.yml`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/infrastructure/observability/prometheus.yml) | scrape_configs |
+| Grafana | [`infrastructure/observability/grafana/dashboards/maneja.json`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/infrastructure/observability/grafana/dashboards/maneja.json) | Dashboard distribuido |
+| TLS / mTLS | [`docker-compose.security.yml`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docker-compose.security.yml) | Perfil de seguridad |
+| RBAC / ABAC | [`docs/architecture/AUTHORIZATION-POLICY.md`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docs/architecture/AUTHORIZATION-POLICY.md) | Políticas y roles |
+| Prueba SOAP/gRPC/GraphQL | [`tests/distributed/protocols-smoke.mjs`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/tests/distributed/protocols-smoke.mjs) | Smoke de integración |
+| Cobertura y pendientes | [`docs/architecture/ROUTE-COVERAGE.md`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docs/architecture/ROUTE-COVERAGE.md) | 107 declaraciones; estados |
+| Certificación | [`docs/architecture/FINAL-VERIFICATION.md`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docs/architecture/FINAL-VERIFICATION.md) | Evidencia y limitaciones |
+| Flujo de protocolos | [`docs/architecture/PROTOCOL-INTEGRATION.md`](https://github.com/morata3320/maneja-de-una/blob/migration-distributed-foundation/docs/architecture/PROTOCOL-INTEGRATION.md) | Rutas y mediación |
+
+### Carpetas de los 13 microservicios
+
+| Tema | Path completo desde la raíz del repositorio | Qué buscar con Ctrl+F |
+|---|---|---|
+| users | [`services/users-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/users-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| customers | [`services/customers-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/customers-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| suppliers | [`services/suppliers-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/suppliers-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| branches | [`services/branches-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/branches-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| catalog | [`services/catalog-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/catalog-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| listings | [`services/listings-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/listings-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| search | [`services/search-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/search-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| favorites | [`services/favorites-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/favorites-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| availability | [`services/availability-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/availability-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| reservations | [`services/reservations-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/reservations-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| payments | [`services/payments-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/payments-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| notifications | [`services/notifications-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/notifications-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+| webhooks | [`services/webhooks-service/`](https://github.com/morata3320/maneja-de-una/tree/migration-distributed-foundation/services/webhooks-service/) | Código del dominio; revisar src, Dockerfile y package.json según el servicio |
+
+
+---
+
 > **Rama `migration-distributed-foundation`.** Base de código para la extracción de microservicios. No sustituye todavía al backend operativo de Azure. Los 13 dominios tienen runtimes definidos, pero la migración de contratos, datos y pruebas de extremo a extremo continúa pendiente. No afirmar que todos los componentes están desplegados.
 
 - [Integración operativa y cliente Flutter](https://github.com/morata3320/maneja-de-una/tree/feature/rda2-v2-integracion)
