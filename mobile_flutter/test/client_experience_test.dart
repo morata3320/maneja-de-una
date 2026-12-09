@@ -23,6 +23,69 @@ void main() {
     expect(reservation.total, 45.5);
   });
 
+  test('reservation parser keeps paginated-detail operational states', () {
+    final reservation = Reservation({
+      'id': 'r-1',
+      'status': 'CONFIRMED',
+      'locator': 'MDU-1',
+      'vehicle': {'id': 'v-1', 'name': 'Toyota Corolla'},
+      'pickupDepot': {'name': 'Centro', 'location': 'Quito'},
+      'payment': {'status': 'APPROVED', 'paymentReference': 'PAY-1'},
+      'digitalCheckinAt': null,
+    });
+    expect(reservation.vehicleId, 'v-1');
+    expect(reservation.pickupLocation, 'Quito');
+    expect(reservation.paymentStatus, 'APPROVED');
+    expect(reservation.paymentReference, 'PAY-1');
+    expect(reservation.canDigitalCheckin, isTrue);
+  });
+
+  test(
+    'payment confirmation and digital check-in use real API routes',
+    () async {
+      final requests = <http.Request>[];
+      final api = AzureApi(
+        clientFactory: () => MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/checkin')) {
+            return http.Response(
+              '{"checkin_status":"COMPLETADO","voucher_qr_data":"MDU:1"}',
+              200,
+            );
+          }
+          return http.Response(
+            '{"status":"APPROVED","paymentReference":"PAY-1"}',
+            201,
+          );
+        }),
+      );
+      final payment = await api.simulatePayment(
+        reservationId: '88d0b280-1c5c-48af-ae05-9dd7c4386ad8',
+        cardholderName: 'Ana Perez',
+        cardNumber: '4111111111111111',
+        expiryMonth: 12,
+        expiryYear: 2030,
+        cvv: '123',
+      );
+      final checkin = await api.digitalCheckin(
+        reservationId: '88d0b280-1c5c-48af-ae05-9dd7c4386ad8',
+        document: '1710034065',
+        license: 'LIC-1',
+      );
+      expect(payment.reference, 'PAY-1');
+      expect(checkin.voucherQrData, 'MDU:1');
+      expect(requests[0].url.path, '/api/v2/payments/simulate');
+      expect(
+        requests[1].url.path,
+        '/api/v3/autos/reservas/88d0b280-1c5c-48af-ae05-9dd7c4386ad8/checkin',
+      );
+      expect(jsonDecode(requests[1].body), {
+        'documento_identidad': '1710034065',
+        'numero_licencia': 'LIC-1',
+      });
+    },
+  );
+
   test(
     'official client cancellation remains subject to the API-facing rule',
     () {

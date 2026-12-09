@@ -236,10 +236,98 @@ class Reservation {
             json['totalAmount'] ??
             json['amount'] ??
             json['precio_total'],
-      );
-  final String id, code, status, vehicleName;
+      ),
+      vehicleId =
+          valueOf(json, ['vehicleId', 'vehicle_id']) ??
+          valueOf(
+            json['vehicle'] is Map
+                ? Map<String, dynamic>.from(json['vehicle'] as Map)
+                : const {},
+            ['id', 'vehicleId'],
+          ) ??
+          '',
+      pickupLocation =
+          valueOf(json, ['pickupLocation', 'pickup_location']) ??
+          valueOf(
+            json['pickupDepot'] is Map
+                ? Map<String, dynamic>.from(json['pickupDepot'] as Map)
+                : const {},
+            ['location', 'name'],
+          ) ??
+          '',
+      paymentStatus =
+          valueOf(json, ['paymentStatus', 'payment_status']) ??
+          valueOf(
+            json['payment'] is Map
+                ? Map<String, dynamic>.from(json['payment'] as Map)
+                : const {},
+            ['status'],
+          ) ??
+          '',
+      paymentReference =
+          valueOf(json, ['paymentReference', 'payment_reference']) ??
+          valueOf(
+            json['payment'] is Map
+                ? Map<String, dynamic>.from(json['payment'] as Map)
+                : const {},
+            ['paymentReference', 'reference'],
+          ) ??
+          '',
+      digitalCheckinAt = DateTime.tryParse(
+        valueOf(json, ['digitalCheckinAt', 'digital_checkin_at']) ?? '',
+      ),
+      deliveredAt = DateTime.tryParse(
+        valueOf(json, ['deliveredAt', 'delivered_at']) ?? '',
+      ),
+      returnedAt = DateTime.tryParse(
+        valueOf(json, ['returnedAt', 'returned_at']) ?? '',
+      ),
+      voucherQrData =
+          valueOf(json, ['voucher_qr_data', 'voucherQrData']) ??
+          valueOf(
+            json['bookingVoucher'] is Map
+                ? Map<String, dynamic>.from(json['bookingVoucher'] as Map)
+                : const {},
+            ['qr_data', 'qrData'],
+          );
+  final String id,
+      code,
+      status,
+      vehicleName,
+      vehicleId,
+      pickupLocation,
+      paymentStatus,
+      paymentReference;
   final DateTime? start, end;
+  final DateTime? digitalCheckinAt, deliveredAt, returnedAt;
   final double? total;
+  final String? voucherQrData;
+
+  bool get isPending => status.toUpperCase() == 'PENDING';
+  bool get isConfirmed => status.toUpperCase() == 'CONFIRMED';
+  bool get canDigitalCheckin =>
+      isConfirmed && digitalCheckinAt == null && deliveredAt == null;
+}
+
+class PaymentConfirmation {
+  PaymentConfirmation(Map<String, dynamic> json)
+    : status = valueOf(json, ['status']) ?? '',
+      reference =
+          valueOf(json, ['paymentReference', 'payment_reference']) ?? '',
+      amount = decimalOf(json['amount']),
+      currency = valueOf(json, ['currency']) ?? '';
+  final String status, reference, currency;
+  final double? amount;
+}
+
+class DigitalCheckinResult {
+  DigitalCheckinResult(Map<String, dynamic> json)
+    : voucherQrData = valueOf(json, ['voucher_qr_data', 'voucherQrData']) ?? '',
+      message =
+          valueOf(json, ['mensaje', 'message']) ??
+          'Check-in digital completado.',
+      status = valueOf(json, ['checkin_status', 'status']) ?? '';
+  final String voucherQrData, message, status;
 }
 
 class ReservationIntent {
@@ -373,6 +461,12 @@ class AzureApi {
       recordsOf(await call('GET', '/api/v2/reservations/my'))
           .map(Reservation.new)
           .toList();
+  Future<Reservation> reservation(String id) async => Reservation(
+    Map<String, dynamic>.from(
+      await call('GET', '/api/v2/reservations/${Uri.encodeComponent(id)}')
+          as Map,
+    ),
+  );
   Future<Vehicle> vehicleAvailability(
     String vehicleId,
     DateTime pickup,
@@ -442,6 +536,51 @@ class AzureApi {
     '/api/v2/reservations/$id/cancel',
     idempotencyKey: requestIds.v4(),
     timeout: const Duration(seconds: 45),
+  );
+  Future<PaymentConfirmation> simulatePayment({
+    required String reservationId,
+    required String cardholderName,
+    required String cardNumber,
+    required int expiryMonth,
+    required int expiryYear,
+    required String cvv,
+  }) async => PaymentConfirmation(
+    Map<String, dynamic>.from(
+      await call(
+        'POST',
+        '/api/v2/payments/simulate',
+        timeout: const Duration(seconds: 45),
+        body: {
+          'reservationId': reservationId,
+          'cardholderName': cardholderName,
+          'cardNumber': cardNumber.replaceAll(' ', ''),
+          'expiryMonth': expiryMonth,
+          'expiryYear': expiryYear,
+          'cvv': cvv,
+        },
+      ) as Map,
+    ),
+  );
+  Future<DigitalCheckinResult> digitalCheckin({
+    required String reservationId,
+    required String document,
+    String? license,
+    String? licenseExpiry,
+  }) async => DigitalCheckinResult(
+    Map<String, dynamic>.from(
+      await call(
+        'POST',
+        '/api/v3/autos/reservas/${Uri.encodeComponent(reservationId)}/checkin',
+        timeout: const Duration(seconds: 45),
+        body: {
+          'documento_identidad': document,
+          if (license != null && license.trim().isNotEmpty)
+            'numero_licencia': license.trim(),
+          if (licenseExpiry != null && licenseExpiry.trim().isNotEmpty)
+            'fecha_vencimiento_licencia': licenseExpiry.trim(),
+        },
+      ) as Map,
+    ),
   );
 }
 
@@ -1285,7 +1424,10 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                                 Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => VoucherScreen(r),
+                                    builder: (_) => ReservationDetailScreen(
+                                      reservationId: r.id,
+                                      initial: r,
+                                    ),
                                   ),
                                 );
                               }
@@ -1655,79 +1797,646 @@ class _RegisterScreenState extends State<RegisterScreen> {
   );
 }
 
+String reservationStatusLabel(String status) => switch (status.toUpperCase()) {
+  'PENDING' => 'Pendiente de pago',
+  'CONFIRMED' => 'Confirmada',
+  'CANCELLED' => 'Cancelada',
+  'DELIVERED' || 'ENTREGADO' => 'Entregada',
+  'COMPLETED' || 'RETURNED' => 'Devuelta',
+  _ => status.isEmpty ? 'Sin estado' : status,
+};
+
 class VoucherScreen extends StatelessWidget {
-  const VoucherScreen(this.reservation, {super.key});
+  const VoucherScreen(this.reservation, {super.key, this.qrData});
   final Reservation reservation;
+  final String? qrData;
 
   @override
   Widget build(BuildContext context) {
     final code = reservation.code.isEmpty ? reservation.id : reservation.code;
+    final officialQr = qrData ?? reservation.voucherQrData;
     return Scaffold(
-      appBar: AppBar(title: const Text('Reserva confirmada')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.verified_rounded,
-              color: MduColors.success,
-              size: 48,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Tu reserva está registrada',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    QrImageView(data: 'BOOKING-RESERVA:$code', size: 210),
-                    const SizedBox(height: 12),
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      reservation.vehicleName,
-                      style: const TextStyle(color: MduColors.muted),
-                    ),
-                    if (reservation.start != null)
-                      Text(
-                        '${DateFormat('dd/MM HH:mm').format(reservation.start!)}${reservation.end == null ? '' : ' · ${DateFormat('dd/MM HH:mm').format(reservation.end!)}'}',
-                      ),
-                    if (reservation.total != null)
-                      Text(
-                        'US\$ ${reservation.total!.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: MduColors.primary,
-                        ),
-                      ),
-                    Text(reservation.status),
-                  ],
+      appBar: AppBar(title: const Text('Voucher de reserva')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Icon(
+                officialQr == null || officialQr.isEmpty
+                    ? Icons.receipt_long_outlined
+                    : Icons.verified_rounded,
+                color: MduColors.success,
+                size: 48,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                officialQr == null || officialQr.isEmpty
+                    ? 'Reserva registrada'
+                    : 'Check-in digital completado',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
-            const Spacer(),
-            FilledButton(
-              onPressed: () => Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const MyReservationsScreen()),
-                (_) => false,
+              const SizedBox(height: 20),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      if (officialQr != null && officialQr.isNotEmpty)
+                        QrImageView(data: officialQr, size: 210)
+                      else
+                        const Text(
+                          'El QR oficial estará disponible después del check-in digital.',
+                          textAlign: TextAlign.center,
+                        ),
+                      const SizedBox(height: 14),
+                      Text(
+                        code,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        reservation.vehicleName,
+                        style: const TextStyle(color: MduColors.muted),
+                      ),
+                      if (reservation.start != null)
+                        Text(
+                          '${DateFormat('dd/MM HH:mm').format(reservation.start!)}${reservation.end == null ? '' : ' · ${DateFormat('dd/MM HH:mm').format(reservation.end!)}'},',
+                        ),
+                      if (reservation.total != null)
+                        Text(
+                          'US\$ ${reservation.total!.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: MduColors.primary,
+                          ),
+                        ),
+                      Text(reservationStatusLabel(reservation.status)),
+                    ],
+                  ),
+                ),
               ),
-              child: const Text('Ver Mis Reservas'),
-            ),
-          ],
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: () => Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const MyReservationsScreen(),
+                  ),
+                  (_) => false,
+                ),
+                child: const Text('Ver Mis Reservas'),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class ReservationDetailScreen extends StatefulWidget {
+  const ReservationDetailScreen({
+    required this.reservationId,
+    this.initial,
+    super.key,
+  });
+  final String reservationId;
+  final Reservation? initial;
+
+  @override
+  State<ReservationDetailScreen> createState() =>
+      _ReservationDetailScreenState();
+}
+
+class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
+  Reservation? reservation;
+  bool loading = true;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    reservation = widget.initial;
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final current = await context.read<AppState>().api.reservation(
+        widget.reservationId,
+      );
+      if (mounted) setState(() => reservation = current);
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _cancel() async {
+    final current = reservation;
+    if (current == null) return;
+    try {
+      await context.read<AppState>().api.cancel(current.id);
+      await context.read<AppState>().refreshReservations();
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Reserva cancelada.')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = reservation;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detalle de reserva')),
+      body: loading && current == null
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (error != null) _errorCard(error!),
+                  if (current != null) ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              current.code.isEmpty ? current.id : current.code,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              reservationStatusLabel(current.status),
+                              style: const TextStyle(
+                                color: MduColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const Divider(height: 26),
+                            _line('Identificador', current.id),
+                            _line('Vehículo', current.vehicleName),
+                            _line('Recogida', _dateRange(current.start)),
+                            _line('Devolución', _dateRange(current.end)),
+                            if (current.pickupLocation.isNotEmpty)
+                              _line(
+                                'Agencia / ubicación',
+                                current.pickupLocation,
+                              ),
+                            if (current.total != null)
+                              _line(
+                                'Importe',
+                                'US\$ ${current.total!.toStringAsFixed(2)}',
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Estados',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 10),
+                            _line(
+                              'Pago',
+                              current.paymentStatus.isEmpty
+                                  ? 'Pendiente'
+                                  : current.paymentStatus,
+                            ),
+                            if (current.paymentReference.isNotEmpty)
+                              _line('Referencia', current.paymentReference),
+                            _line(
+                              'Check-in digital',
+                              current.digitalCheckinAt == null
+                                  ? 'Pendiente'
+                                  : 'Completado',
+                            ),
+                            _line(
+                              'Entrega',
+                              current.deliveredAt == null
+                                  ? 'Pendiente'
+                                  : 'Entregada',
+                            ),
+                            _line(
+                              'Devolución',
+                              current.returnedAt == null
+                                  ? 'Pendiente'
+                                  : 'Devuelta',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (current.isPending)
+                      FilledButton.icon(
+                        onPressed: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  SimulatedPaymentScreen(reservation: current),
+                            ),
+                          );
+                          if (mounted) _load();
+                        },
+                        icon: const Icon(Icons.payments_outlined),
+                        label: const Text('Continuar pago simulado'),
+                      ),
+                    if (current.canDigitalCheckin) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final result =
+                              await Navigator.push<DigitalCheckinResult>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DigitalCheckinScreen(
+                                    reservation: current,
+                                  ),
+                                ),
+                              );
+                          if (result != null && mounted) {
+                            await _load();
+                            if (!mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => VoucherScreen(
+                                  reservation!,
+                                  qrData: result.voucherQrData,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.assignment_turned_in_outlined),
+                        label: const Text('Realizar check-in digital'),
+                      ),
+                    ],
+                    if (current.voucherQrData != null &&
+                        current.voucherQrData!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => VoucherScreen(current),
+                          ),
+                        ),
+                        icon: const Icon(Icons.qr_code_2_outlined),
+                        label: const Text('Ver voucher QR'),
+                      ),
+                    ],
+                    if (canCancelReservation(current, DateTime.now())) ...[
+                      const SizedBox(height: 10),
+                      TextButton.icon(
+                        onPressed: _cancel,
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text('Cancelar reserva'),
+                      ),
+                    ],
+                  ],
+                  if (loading)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: LinearProgressIndicator(),
+                    ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  String _dateRange(DateTime? date) => date == null
+      ? 'No disponible'
+      : DateFormat('dd/MM/yyyy · HH:mm').format(date.toLocal());
+  Widget _line(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 118,
+          child: Text(label, style: const TextStyle(color: MduColors.muted)),
+        ),
+        Expanded(child: Text(value, textAlign: TextAlign.right)),
+      ],
+    ),
+  );
+  Widget _errorCard(String message) => Card(
+    color: MduColors.danger.withValues(alpha: .08),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Text(message, style: const TextStyle(color: MduColors.danger)),
+    ),
+  );
+}
+
+class SimulatedPaymentScreen extends StatefulWidget {
+  const SimulatedPaymentScreen({required this.reservation, super.key});
+  final Reservation reservation;
+  @override
+  State<SimulatedPaymentScreen> createState() => _SimulatedPaymentScreenState();
+}
+
+class _SimulatedPaymentScreenState extends State<SimulatedPaymentScreen> {
+  final holder = TextEditingController();
+  final number = TextEditingController();
+  final month = TextEditingController();
+  final year = TextEditingController();
+  final cvv = TextEditingController();
+  bool paying = false;
+  String? error;
+  @override
+  void dispose() {
+    holder.dispose();
+    number.dispose();
+    month.dispose();
+    year.dispose();
+    cvv.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pay() async {
+    final expiryMonth = int.tryParse(month.text.trim());
+    final expiryYear = int.tryParse(year.text.trim());
+    if (holder.text.trim().length < 2 ||
+        !RegExp(r'^\d{13,19}$').hasMatch(number.text.replaceAll(' ', '')) ||
+        expiryMonth == null ||
+        expiryYear == null ||
+        !RegExp(r'^\d{3,4}$').hasMatch(cvv.text.trim())) {
+      setState(
+        () => error =
+            'Completa los datos de simulación con el formato solicitado.',
+      );
+      return;
+    }
+    setState(() {
+      paying = true;
+      error = null;
+    });
+    try {
+      final result = await context.read<AppState>().api.simulatePayment(
+        reservationId: widget.reservation.id,
+        cardholderName: holder.text.trim(),
+        cardNumber: number.text,
+        expiryMonth: expiryMonth,
+        expiryYear: expiryYear,
+        cvv: cvv.text.trim(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Pago simulado aprobado: ${result.reference}')),
+      );
+      Navigator.pop(context, result);
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => paying = false);
+    }
+  }
+
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    TextInputType? keyboardType,
+    bool secret = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      obscureText: secret,
+      decoration: InputDecoration(labelText: label),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Pago simulado')),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Demostración académica',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'No existe procesamiento bancario real. Usa únicamente datos de simulación.',
+                ),
+                const SizedBox(height: 18),
+                if (widget.reservation.total != null)
+                  Text(
+                    'Total confirmado: US\$ ${widget.reservation.total!.toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                const SizedBox(height: 16),
+                _field(
+                  'Titular de simulación',
+                  holder,
+                  keyboardType: TextInputType.name,
+                ),
+                _field(
+                  'Número de simulación',
+                  number,
+                  keyboardType: TextInputType.number,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _field(
+                        'Mes (1-12)',
+                        month,
+                        keyboardType: TextInputType.number,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _field(
+                        'Año',
+                        year,
+                        keyboardType: TextInputType.number,
+                      ),
+                    ),
+                  ],
+                ),
+                _field(
+                  'CVV de simulación',
+                  cvv,
+                  keyboardType: TextInputType.number,
+                  secret: true,
+                ),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      error!,
+                      style: const TextStyle(color: MduColors.danger),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: paying ? null : _pay,
+                  child: Text(
+                    paying ? 'Confirmando…' : 'Confirmar pago simulado',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class DigitalCheckinScreen extends StatefulWidget {
+  const DigitalCheckinScreen({required this.reservation, super.key});
+  final Reservation reservation;
+  @override
+  State<DigitalCheckinScreen> createState() => _DigitalCheckinScreenState();
+}
+
+class _DigitalCheckinScreenState extends State<DigitalCheckinScreen> {
+  final document = TextEditingController();
+  final license = TextEditingController();
+  final expiry = TextEditingController();
+  bool submitting = false;
+  String? error;
+  @override
+  void dispose() {
+    document.dispose();
+    license.dispose();
+    expiry.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (document.text.trim().isEmpty) {
+      setState(() => error = 'Ingresa tu documento de identidad.');
+      return;
+    }
+    setState(() {
+      submitting = true;
+      error = null;
+    });
+    try {
+      final result = await context.read<AppState>().api.digitalCheckin(
+        reservationId: widget.reservation.id,
+        document: document.text.trim(),
+        license: license.text,
+        licenseExpiry: expiry.text,
+      );
+      if (mounted) Navigator.pop(context, result);
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Check-in digital')),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Valida tus documentos',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'La entrega física se confirma únicamente por un administrador en la agencia.',
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: document,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Documento de identidad',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: license,
+                  decoration: const InputDecoration(
+                    labelText: 'Número de licencia',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: expiry,
+                  keyboardType: TextInputType.datetime,
+                  decoration: const InputDecoration(
+                    labelText: 'Vencimiento de licencia (AAAA-MM-DD, opcional)',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      error!,
+                      style: const TextStyle(color: MduColors.danger),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: submitting ? null : _submit,
+                  child: Text(
+                    submitting ? 'Validando…' : 'Completar check-in digital',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class MyReservationsScreen extends StatefulWidget {
@@ -1767,34 +2476,31 @@ class _MyReservationsScreenState extends State<MyReservationsScreen> {
                   const Center(child: Text('No hay reservas.')),
                 ]
               : state.reservations.map((reservation) {
-                  final canCancel = canCancelReservation(
-                    reservation,
-                    DateTime.now(),
-                  );
-                  return ListTile(
-                    title: Text(
-                      reservation.code.isEmpty
-                          ? reservation.id
-                          : reservation.code,
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.directions_car_outlined),
+                      title: Text(
+                        reservation.code.isEmpty
+                            ? reservation.id
+                            : reservation.code,
+                      ),
+                      subtitle: Text(
+                        '${reservation.vehicleName} · ${reservationStatusLabel(reservation.status)}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ReservationDetailScreen(
+                              reservationId: reservation.id,
+                              initial: reservation,
+                            ),
+                          ),
+                        );
+                        if (mounted) state.refreshReservations();
+                      },
                     ),
-                    subtitle: Text(reservation.status),
-                    trailing: canCancel
-                        ? TextButton(
-                            onPressed: () async {
-                              try {
-                                await state.api.cancel(reservation.id);
-                                await state.refreshReservations();
-                              } catch (e) {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(
-                                    context,
-                                  ).showSnackBar(SnackBar(content: Text('$e')));
-                                }
-                              }
-                            },
-                            child: const Text('Cancelar'),
-                          )
-                        : null,
                   );
                 }).toList(),
         ),
