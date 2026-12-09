@@ -230,7 +230,7 @@ class AzureApi {
           .map(Vehicle.new)
           .where((v) => v.id.isNotEmpty)
           .toList();
-  Future<void> login(String email, String password) async {
+  Future<String?> login(String email, String password) async {
     final body = await call(
       'POST',
       '/api/v2/auth/login',
@@ -240,6 +240,17 @@ class AzureApi {
       throw ApiError(null, 'Autenticación inválida');
     }
     token = body['accessToken'] as String;
+    final user = body['user'];
+    return user is Map
+        ? valueOf(Map<String, dynamic>.from(user), ['role', 'rol'])
+        : null;
+  }
+
+  Future<String?> sessionRole() async {
+    final body = await call('GET', '/api/v2/auth/me');
+    return body is Map
+        ? valueOf(Map<String, dynamic>.from(body), ['role', 'rol'])
+        : null;
   }
 
   Future<List<Reservation>> myReservations() async =>
@@ -305,6 +316,21 @@ class AppState extends ChangeNotifier {
   int _reservationsEpoch = 0;
   Future<void> initialize() async {
     api.token = (await SharedPreferences.getInstance()).getString('token');
+    if (api.token != null) {
+      try {
+        final role = await api.sessionRole();
+        if (role?.toUpperCase() == 'ADMIN') {
+          throw ApiError(
+            403,
+            'La aplicación oficial está disponible solo para clientes.',
+          );
+        }
+      } on ApiError catch (error) {
+        if (error.status == 401 || error.status == 403) {
+          await logout();
+        }
+      }
+    }
     await refreshCatalogue();
     polling = Timer.periodic(
       const Duration(seconds: 12),
@@ -334,7 +360,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> authenticate(String email, String password) async {
-    await api.login(email, password);
+    final role = await api.login(email, password);
+    if (role?.toUpperCase() == 'ADMIN') {
+      api.token = null;
+      throw ApiError(
+        403,
+        'La aplicación oficial está disponible solo para clientes.',
+      );
+    }
     await (await SharedPreferences.getInstance()).setString(
       'token',
       api.token!,
@@ -352,10 +385,17 @@ class AppState extends ChangeNotifier {
   Future<void> refreshReservations() async {
     if (api.token == null) return;
     final epoch = ++_reservationsEpoch;
-    final result = await api.myReservations();
-    if (epoch != _reservationsEpoch) return;
-    reservations = result;
-    notifyListeners();
+    try {
+      final result = await api.myReservations();
+      if (epoch != _reservationsEpoch) return;
+      reservations = result;
+      notifyListeners();
+    } on ApiError catch (error) {
+      if (error.status == 401 || error.status == 403) {
+        await logout();
+      }
+      rethrow;
+    }
   }
 
   @override
